@@ -843,9 +843,9 @@ grpcio==1.86.0 \
     # via
     #   google-api-core
     #   grpcio-status
-grpcio-status==1.71.2 \
-    --hash=sha256:803c98cb6a8b7dc6dbb785b1111aed739f241ab5e9da0bba96888aa74704cfd3 \
-    --hash=sha256:c7a97e176df71cdc2c179cd1847d7fc86cca5832ad12e9798d7fed6b7a1aab50
+grpcio-status==1.85.4 \
+    --hash=sha256:146374bfd7ec75b34927cb0ca1e6253fa6cf0f7a0de276870f27c44651c7bdfd \
+    --hash=sha256:fbb3daafed3adba6ca2429508625a92b1b8ba35231788a6399c8c16661a8e997
     # via google-api-core
 gtts==2.5.4 \
     --hash=sha256:5dd579377f9f5546893bc26315ab1f846933dc27a054764b168f141065ca8436 \
