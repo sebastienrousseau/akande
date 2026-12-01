@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.12](https://github.com/sebastienrousseau/akande/compare/v0.0.11...v0.0.12) (2026-12-01)
+
+
+### Features
+
+* release iteration v0.0.12 ([15dcc59](https://github.com/sebastienrousseau/akande/commit/15dcc59187512e86868bf5c3c3bc4c2ada2b93b4))
+* **v0.0.12:** release iteration ([db46b16](https://github.com/sebastienrousseau/akande/commit/db46b16ae1f66614c891cf04b6a62532caf42885))
+
 ## [0.0.11](https://github.com/sebastienrousseau/akande/compare/v0.0.10...v0.0.11) (2026-10-30)
 
 
