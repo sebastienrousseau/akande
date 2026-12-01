@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com> -->
+<!-- SPDX-License-Identifier: Apache-2.0 OR MIT -->
+
 # Contributing to Àkàndé
 
 Thanks for your interest in contributing. This document describes the
@@ -5,7 +8,7 @@ ground rules and the local development loop.
 
 ## Code of Conduct
 
-By participating you agree to abide by the [Code of Conduct](.github/CODE-OF-CONDUCT.md).
+By participating you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting bugs and security issues
 
@@ -34,23 +37,20 @@ cp .env.example .env
 ## Local quality gates (mirror of CI)
 
 ```bash
-# Lint
-flake8
+# Single command for all local gates
+make check
 
-# Type-check (strict islands enforced for providers/, cache.py, budgets.py)
-mypy akande
-
-# Tests + coverage (floor is 95% in v0.0.6-dev.11 — do not lower)
-pytest --cov=akande --cov-report=term-missing --cov-fail-under=95
-
-# SAST
-bandit -r akande -ll -q
-
-# Vulnerable dependencies
-pip-audit --strict
+# Or run each gate directly:
+uv run --extra dev ruff check .
+uv run --extra dev ruff format --check .
+uv run --extra dev mypy akande
+uv run --extra dev pytest
+uv run --extra dev bandit -r akande -ll -q
+uv run --extra dev pip-audit --skip-editable --ignore-vuln PYSEC-2026-2132
 ```
 
-All five must pass before a PR is mergeable.
+All gates (including the >= 95% line+branch coverage floor and McCabe
+complexity <= 10) must pass before a PR is mergeable.
 
 ### One-command regression suite
 
@@ -95,8 +95,8 @@ for setup.
 
 ## Style
 
-- **Python**: black (line length 72), isort (black profile), flake8
-  (max line length 79). pre-commit hooks enforce all three.
+- **Python**: `ruff check .` (including `C901` McCabe ceiling <= 10) and
+  `ruff format --check .` (line length 72).
 - **Type hints**: required for everything under `akande/providers/`,
   `akande/cache.py`, `akande/budgets.py`, and `akande/exceptions.py`.
   Encouraged everywhere else.
@@ -122,8 +122,15 @@ authoritative scope.
 
 ## Release process
 
-Maintainer-only. See `.github/workflows/ci.yml` — pushing a tag to
-`main` triggers PyPI publication and a GitHub release.
+Maintainer-only. Releases progress strictly along `0.0.x` in `0.0.1`
+increments via `feat/v<next-version>` pull requests into `main`
+followed by `release-please` (`.github/workflows/release-please.yml`)
+and OIDC PyPI Trusted Publishing (`.github/workflows/publish.yml`).
+Configure a fine-grained repository secret `RELEASE_PLEASE_TOKEN`
+(`Contents: Read and write`, `Pull requests: Read and write` on
+`sebastienrousseau/akande`) so `release-please` PRs and `publish.yml`
+trigger downstream workflows automatically without `GITHUB_TOKEN`
+suppression.
 
 ## Licence
 

@@ -1,3 +1,6 @@
+<!-- SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com> -->
+<!-- SPDX-License-Identifier: Apache-2.0 OR MIT -->
+
 # `homebrew/` — Àkàndé Homebrew distribution
 
 The `akande.rb` formula in this directory is the **source of truth**
@@ -30,14 +33,14 @@ git push
 
 ## Cutting a release
 
-1. Tag a `v0.0.6` (or later) release on the main `akande` repository
+1. Tag a `v0.0.12` (or later) release on the main `akande` repository
    and let CI publish the sdist to PyPI.
 2. From inside the tap clone, open the formula-bump PR. Replace the
    version in the URL with the release you are cutting:
 
    ```bash
    brew bump-formula-pr Formula/akande.rb \
-       --url=https://files.pythonhosted.org/packages/source/a/akande/akande-0.0.6.tar.gz
+       --url=https://files.pythonhosted.org/packages/source/a/akande/akande-0.0.12.tar.gz
    ```
 
    `brew bump-formula-pr` computes the new SHA-256 and opens the PR.
