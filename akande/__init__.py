@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2024-2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (C) 2024 Sebastien Rousseau.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,4 +17,4 @@
 #
 """The Python Akande module."""
 
-__version__ = "0.0.11"
+__version__ = "0.0.12"
