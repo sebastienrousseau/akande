@@ -24,7 +24,7 @@ updates:
         patterns:
           - "openai"
           - "anthropic"
-          - "google-generativeai"
+          - "google-genai"
           - "mistralai"
           - "cohere"
           - "huggingface_hub"
@@ -75,7 +75,7 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "anthropic"
         update-types: ["version-update:semver-major"]
-      - dependency-name: "google-generativeai"
+      - dependency-name: "google-genai"
         update-types: ["version-update:semver-major"]
       - dependency-name: "mistralai"
         update-types: ["version-update:semver-major"]

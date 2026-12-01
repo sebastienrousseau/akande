@@ -23,22 +23,23 @@ class TestGoogleProviderStream:
         )
 
         p = GoogleProvider.__new__(GoogleProvider)
-        p._default_model = "gemini-1.5-flash"
-        p._genai = MagicMock()
-        gen_model = MagicMock()
+        p._default_model = "gemini-2.5-flash"
+        p._client = MagicMock()
+        p._types = MagicMock()
 
         chunks = [
             SimpleNamespace(text="Hello"),
             SimpleNamespace(text=""),
             SimpleNamespace(text=" world"),
         ]
-        gen_model.generate_content.return_value = iter(chunks)
-        p._genai.GenerativeModel.return_value = gen_model
+        p._client.models.generate_content_stream.return_value = iter(
+            chunks
+        )
 
         async def collect():
             out = []
             async for chunk in p.generate_stream(
-                "q", "sys", "gemini-1.5-flash"
+                "q", "sys", "gemini-2.5-flash"
             ):
                 out.append(chunk)
             return out

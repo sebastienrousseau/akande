@@ -743,47 +743,56 @@ class TestAnthropicProvider:
 
 
 class TestGoogleProvider:
-    @patch("google.generativeai.configure")
-    @patch("google.generativeai.GenerativeModel")
+    @patch("google.genai.Client")
     @patch.dict(
         "os.environ",
         {"GOOGLE_API_KEY": "test-google-key"},
     )
-    def test_provider_name(self, mock_model, mock_configure):
+    def test_provider_name(self, mock_client_cls):
         from akande.providers.google_provider import (
             GoogleProvider,
         )
 
         p = GoogleProvider()
         assert p.provider_name == "google"
+        mock_client_cls.assert_called_once_with(
+            api_key="test-google-key"
+        )
 
-    @patch("google.generativeai.configure")
-    @patch("google.generativeai.GenerativeModel")
+    @patch("google.genai.Client")
     @patch.dict(
         "os.environ",
         {"GOOGLE_API_KEY": "test-google-key"},
     )
-    def test_sync_call(self, mock_model_cls, mock_configure):
+    def test_sync_call(self, mock_client_cls):
         from akande.providers.google_provider import (
             GoogleProvider,
         )
 
-        mock_model = MagicMock()
-        mock_model_cls.return_value = mock_model
+        mock_client = MagicMock()
+        mock_client_cls.return_value = mock_client
         mock_response = MagicMock()
         mock_response.text = "gemini says hi"
-        mock_model.generate_content.return_value = mock_response
+        mock_client.models.generate_content.return_value = mock_response
 
         p = GoogleProvider()
-        result = p.generate_response_sync("hi", "sys", "gemini-pro")
+        result = p.generate_response_sync(
+            "hi", "sys", "gemini-2.5-flash"
+        )
         assert result.choices[0].message.content == ("gemini says hi")
+        call_kwargs = (
+            mock_client.models.generate_content.call_args.kwargs
+        )
+        assert call_kwargs["model"] == "gemini-2.5-flash"
+        assert call_kwargs["contents"] == "hi"
+        assert call_kwargs["config"].system_instruction == "sys"
 
     def test_missing_api_key_raises(self):
         from akande.providers.google_provider import (
             GoogleProvider,
         )
 
-        with patch("google.generativeai.configure"):
+        with patch("google.genai.Client"):
             with patch.dict("os.environ", {"GOOGLE_API_KEY": ""}):
                 with pytest.raises(ValueError, match="GOOGLE_API_KEY"):
                     GoogleProvider()
@@ -1025,22 +1034,22 @@ class TestImportErrors:
     def test_google_import_error(self):
         import sys
 
-        saved = sys.modules.get("google.generativeai")
+        saved = sys.modules.get("google.genai")
         saved_google = sys.modules.get("google")
-        sys.modules["google.generativeai"] = None
+        sys.modules["google.genai"] = None
         sys.modules["google"] = None
         try:
             from akande.providers.google_provider import (
                 GoogleProvider,
             )
 
-            with pytest.raises(ImportError):
+            with pytest.raises(ImportError, match="google-genai"):
                 GoogleProvider()
         finally:
             if saved is not None:
-                sys.modules["google.generativeai"] = saved
+                sys.modules["google.genai"] = saved
             else:
-                sys.modules.pop("google.generativeai", None)
+                sys.modules.pop("google.genai", None)
             if saved_google is not None:
                 sys.modules["google"] = saved_google
             else:
