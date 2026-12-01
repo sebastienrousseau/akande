@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.0.13](https://github.com/sebastienrousseau/akande/compare/v0.0.12...v0.0.13) (2026-12-01)
+
+
+### Features
+
+* migrate Google provider to google-genai ([1353a96](https://github.com/sebastienrousseau/akande/commit/1353a9648ecbc4698532b7a55615818012ae6ec2))
+* release iteration v0.0.13 ([561ab1f](https://github.com/sebastienrousseau/akande/commit/561ab1f31f5c0ccc55a5cc02469d400b9fa0744a))
+* **v0.0.13:** release iteration ([e1dedae](https://github.com/sebastienrousseau/akande/commit/e1dedae5ddf4196fb8b49ae8fbe9820a2d13b224))
+
+
+### Refactors
+
+* enforce McCabe complexity ceiling &lt;= 10 ([c374af0](https://github.com/sebastienrousseau/akande/commit/c374af080cece4001a23fedbbfd808e60b6943f1))
+
+
+### Documentation
+
+* sync Homebrew formula and contributor gates ([5f4b4ba](https://github.com/sebastienrousseau/akande/commit/5f4b4ba04709d0c645907c54f3da8389b4f46ef3))
+
 ## [0.0.12](https://github.com/sebastienrousseau/akande/compare/v0.0.11...v0.0.12) (2026-12-01)
 
 
