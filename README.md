@@ -1,3 +1,4 @@
+<!-- SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com> -->
 <!-- SPDX-License-Identifier: Apache-2.0 OR MIT -->
 <!--
 README template. Global rules: see ~/Code/AGENTS.md and ~/Code/REPO-STANDARD.md.
@@ -24,7 +25,7 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
 </p>
 
 <p align="center">
-  <img src=".github/demo.gif" alt="Àkàndé Demo" width="100%" />
+  <img src="https://raw.githubusercontent.com/sebastienrousseau/akande/main/.github/demo.gif" alt="Àkàndé Demo" width="100%" />
 </p>
 
 ---
@@ -67,7 +68,7 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
 
 ```toml
 [dependencies]
-akande = "^0.0.11"
+akande = "^0.0.12"
 ```
 
 ```bash

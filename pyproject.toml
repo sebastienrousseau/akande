@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
 [build-system]
 # setuptools 77+ for PEP 639 SPDX `license` field support; 84.1.0+ for GHSA-xmj3-9gf7-h52w.
 requires = ["setuptools>=84.1.0", "wheel"]
@@ -5,7 +8,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "akande"
-version = "0.0.11"
+version = "0.0.12"
 description = "A self-hosted, provider-agnostic voice assistant that delivers structured executive briefings via voice or text from 11 LLM providers."
 readme = "README.md"
 # PEP 639 SPDX license expression: matches LICENSE-APACHE and
@@ -50,8 +53,8 @@ dependencies = [
 # images don't ship the system headers; the rest of Àkàndé works
 # fine without it.
 mic = ["pyaudio>=0.2.14"]
-anthropic = ["anthropic>=0.40,<3"]
-google = ["google-generativeai>=0.7,<1"]
+anthropic = ["anthropic>=0.40,<3", "opentelemetry-api>=1.45.2"]
+google = ["google-generativeai>=0.7,<1", "pyasn1>=0.6.5"]
 mistral = ["mistralai>=1.0,<4"]
 cohere = ["cohere>=5.13,<8"]
 huggingface = ["huggingface_hub>=0.24,<3", "filelock>=4.2.1"]
@@ -78,8 +81,8 @@ memory = ["mem0ai>=0.1,<1"]
 # Required to run `akande mcp serve` (the server side, exposing
 # Àkàndé to Claude Desktop / Cursor / Continue) and `akande mcp
 # list` (the client side, introspecting upstream servers).
-mcp = ["mcp>=0.9,<3"]
-telemetry = ["opentelemetry-sdk>=1.20,<2"]
+mcp = ["mcp>=0.9,<3", "opentelemetry-api>=1.45.2"]
+telemetry = ["opentelemetry-sdk>=1.20,<2", "opentelemetry-api>=1.45.2"]
 all = [
     "anthropic>=0.40,<3",
     "google-generativeai>=0.7,<1",
@@ -90,6 +93,8 @@ all = [
     "groq>=0.11,<2",
     "pyttsx4>=3.0.0",
     "opentelemetry-sdk>=1.20,<2",
+    "opentelemetry-api>=1.45.2",
+    "pyasn1>=0.6.5",
 ]
 dev = [
     "pytest>=9.0.3,<10",
@@ -117,6 +122,8 @@ dev = [
     "pyttsx4>=3.0.0",
     "mcp>=0.9,<3",
     "opentelemetry-sdk>=1.20,<2",
+    "opentelemetry-api>=1.45.2",
+    "pyasn1>=0.6.5",
     # mem0ai is intentionally excluded from [dev]: as of 2026-06
     # the latest release (0.1.118) carries four unfixed CVEs
     # (CVE-2026-31240/31241/31245, CVE-2026-7597 fixed only in

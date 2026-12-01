@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
 version: 2
 updates:
   # Python runtime + dev deps
@@ -96,7 +99,6 @@ updates:
       day: "monday"
     labels:
       - "dependencies"
-      - "ci"
     groups:
       github-actions:
         patterns:
@@ -110,7 +112,6 @@ updates:
       day: "monday"
     labels:
       - "dependencies"
-      - "docker"
     # No ignore block.  The previous hold on `python` semver-major
     # bumps was dropped in v0.0.7-dev.6 once the CI + regression
     # matrices proved green on 3.13 and 3.14.  Dependabot is now
