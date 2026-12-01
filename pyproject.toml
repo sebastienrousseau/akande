@@ -167,9 +167,13 @@ select = [
     "I",      # isort
     "B",      # flake8-bugbear
     "C4",     # flake8-comprehensions
+    "C901",   # McCabe cyclomatic complexity ceiling (<= 10)
     "UP",     # pyupgrade
 ]
 ignore = ["E501"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
 [tool.ruff.lint.isort]
 known-first-party = ["akande"]

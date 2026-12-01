@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2024-2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (C) 2024 Sebastien Rousseau.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -26,6 +28,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 from pathlib import Path
+from typing import Any
 
 import cherrypy
 import speech_recognition as sr
@@ -1203,6 +1206,47 @@ class AkandeServer:
         return file_path.read_bytes()
 
     @staticmethod
+    def _candidate_audio_formats(
+        audio_data: bytes, content_type: str = ""
+    ) -> list[str]:
+        ct_format_map = {
+            "audio/webm": "webm",
+            "audio/mp4": "mp4",
+            "audio/mpeg": "mp3",
+            "audio/ogg": "ogg",
+            "audio/flac": "flac",
+        }
+        ordered = [
+            ct_format_map.get(content_type, ""),
+            _detect_audio_format(audio_data),
+            "webm",
+            "mp3",
+            "mp4",
+            "ogg",
+            "flac",
+        ]
+        seen: list[str] = []
+        for fmt in ordered:
+            if fmt and fmt not in seen:
+                seen.append(fmt)
+        return seen
+
+    @classmethod
+    def _decode_audio_segment(
+        cls, audio_data: bytes, content_type: str = ""
+    ) -> Any:
+        for fmt in cls._candidate_audio_formats(
+            audio_data, content_type
+        ):
+            try:
+                return AudioSegment.from_file(
+                    io.BytesIO(audio_data), format=fmt
+                )
+            except CouldntDecodeError:
+                continue
+        raise ValueError("Unsupported audio format")
+
+    @staticmethod
     def convert_to_wav(
         audio_data,
         content_type="",
@@ -1211,59 +1255,9 @@ class AkandeServer:
         convert_start = time.time()
         logger = logging.getLogger(__name__)
         try:
-            audio_segment = None
-
-            # Try Content-Type hint first
-            ct_format_map = {
-                "audio/webm": "webm",
-                "audio/mp4": "mp4",
-                "audio/mpeg": "mp3",
-                "audio/ogg": "ogg",
-                "audio/flac": "flac",
-            }
-            ct_fmt = ct_format_map.get(content_type, "")
-            if ct_fmt:
-                try:
-                    audio_segment = AudioSegment.from_file(
-                        io.BytesIO(audio_data), format=ct_fmt
-                    )
-                except (
-                    CouldntDecodeError
-                ):  # pragma: no cover - format-specific fallthrough
-                    pass
-
-            # Try magic-byte detection if Content-Type didn't work
-            if audio_segment is None:
-                detected = _detect_audio_format(audio_data)
-                if detected:
-                    try:
-                        audio_segment = AudioSegment.from_file(
-                            io.BytesIO(audio_data),
-                            format=detected,
-                        )
-                    except CouldntDecodeError:
-                        pass
-
-            # Fall back to brute-force
-            if audio_segment is None:
-                for fmt in [
-                    "webm",
-                    "mp3",
-                    "mp4",
-                    "ogg",
-                    "flac",
-                ]:
-                    try:
-                        audio_segment = AudioSegment.from_file(
-                            io.BytesIO(audio_data), format=fmt
-                        )
-                        break
-                    except CouldntDecodeError:
-                        pass
-
-            if audio_segment is None:
-                raise ValueError("Unsupported audio format")
-
+            audio_segment = AkandeServer._decode_audio_segment(
+                audio_data, content_type
+            )
             audio_segment = audio_segment.set_channels(
                 1
             ).set_frame_rate(16000)
