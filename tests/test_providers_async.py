@@ -123,17 +123,16 @@ class TestGoogleProviderAsync:
         )
 
         p = GoogleProvider.__new__(GoogleProvider)
-        p._default_model = "gemini-1.5-flash"
-        p._genai = MagicMock()
-        gen_model = MagicMock()
-        gen_model.generate_content.return_value = SimpleNamespace(
-            text="g-ok"
+        p._default_model = "gemini-2.5-flash"
+        p._client = MagicMock()
+        p._types = MagicMock()
+        p._client.models.generate_content.return_value = (
+            SimpleNamespace(text="g-ok")
         )
-        p._genai.GenerativeModel.return_value = gen_model
 
         async def call():
             return await p.generate_response(
-                "hi", "sys", "gemini-1.5-flash"
+                "hi", "sys", "gemini-2.5-flash"
             )
 
         out = asyncio.run(call())
@@ -145,14 +144,13 @@ class TestGoogleProviderAsync:
         )
 
         p = GoogleProvider.__new__(GoogleProvider)
-        p._default_model = "gemini-1.5-flash"
-        p._genai = MagicMock()
-        gen_model = MagicMock()
-        gen_model.generate_content.return_value = SimpleNamespace(
-            text="sync-g"
+        p._default_model = "gemini-2.5-flash"
+        p._client = MagicMock()
+        p._types = MagicMock()
+        p._client.models.generate_content.return_value = (
+            SimpleNamespace(text="sync-g")
         )
-        p._genai.GenerativeModel.return_value = gen_model
-        out = p.generate_response_sync("hi", "", "gemini-1.5-flash")
+        out = p.generate_response_sync("hi", "", "gemini-2.5-flash")
         assert out.choices[0].message.content == "sync-g"
 
     def test_provider_name_property(self):

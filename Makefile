@@ -1,9 +1,14 @@
+# SPDX-FileCopyrightText: 2023-2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+#
 # Basic Makefile for the Àkàndé application.
 #
 # Common targets:
 #   make install         install the runtime + dev extras into the active venv
-#   make test            run pytest with coverage gate
-#   make lint            run flake8
+#   make check           run lint, format check, typecheck, pytest (>=95%), and audit
+#   make test            run pytest with >=95% coverage gate
+#   make lint            run ruff lint + formatting checks
+#   make format          format Python code with ruff
 #   make typecheck       run mypy
 #   make audit           run bandit + pip-audit
 #   make regression      tear down everything + fresh install + full test sweep
@@ -14,13 +19,15 @@
 # Copyright (C) 2023-2026 Sebastien Rousseau.
 # Apache-2.0 / MIT — see LICENSE-*.
 
-.PHONY: help install dev test lint typecheck audit smoke regression run clean
+.PHONY: help install dev check test lint format typecheck audit smoke regression run clean
 
 help:
 	@echo "Common targets:"
 	@echo "  install      runtime + dev install into the active venv"
-	@echo "  test         pytest with coverage gate"
-	@echo "  lint         flake8"
+	@echo "  check        full local gate (lint + typecheck + test + audit)"
+	@echo "  test         pytest with >=95% coverage gate"
+	@echo "  lint         ruff check + ruff format --check"
+	@echo "  format       ruff format"
 	@echo "  typecheck    mypy"
 	@echo "  audit        bandit + pip-audit"
 	@echo "  smoke        fast smoke: imports + CLI --help"
@@ -34,18 +41,24 @@ install:
 
 dev: install
 
+check: lint typecheck test audit
+
 test:
-	pytest --cov=akande --cov-fail-under=63 -q
+	uv run --extra dev pytest
 
 lint:
-	flake8
+	uv run --extra dev ruff check .
+	uv run --extra dev ruff format --check .
+
+format:
+	uv run --extra dev ruff format .
 
 typecheck:
-	mypy akande
+	uv run --extra dev mypy akande
 
 audit:
-	bandit -r akande -ll -q
-	pip-audit --skip-editable --ignore-vuln PYSEC-2026-2132
+	uv run --extra dev bandit -r akande -ll -q
+	uv run --extra dev pip-audit --skip-editable --ignore-vuln PYSEC-2026-2132
 
 
 smoke:

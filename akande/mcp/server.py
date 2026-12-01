@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (C) 2026 Sebastien Rousseau.
 #
 # Licensed under the Apache License, Version 2.0 (the "License").
@@ -67,6 +69,116 @@ def _require_mcp_sdk() -> Any:
     raise missing
 
 
+def briefing(
+    question: str,
+) -> str:  # pragma: no cover - mcp tool callback
+    """Generate a BLUF-formatted executive briefing for a question.
+
+    Calls the LLM provider configured by ``LLM_PROVIDER``
+    (default ``openai``).  Returns the assistant's response
+    verbatim.  This is the headline Àkàndé capability — most
+    MCP clients should reach for it first.
+    """
+    from akande.config import OPENAI_DEFAULT_MODEL
+    from akande.providers import get_provider
+    from akande.services import SYSTEM_PROMPT
+
+    provider = get_provider()
+    response = provider.generate_response_sync(
+        question,
+        SYSTEM_PROMPT,
+        OPENAI_DEFAULT_MODEL or "gpt-4o-mini",
+        None,
+    )
+    try:
+        return str(response.choices[0].message.content or "")
+    except (AttributeError, IndexError, TypeError):
+        return ""
+
+
+def verify_audit(
+    path: str,
+) -> str:  # pragma: no cover - mcp tool callback
+    """Verify the Ed25519 signature on a sidecar audit JSON.
+
+    Pass the path to either the ``.audit.json`` sidecar or the
+    ``.pdf`` it was emitted alongside.  Returns ``OK`` or
+    ``FAIL`` plus the path inspected.
+    """
+    from pathlib import Path
+
+    from akande.audit import AUDIT_SUFFIX, verify_sidecar
+
+    target = Path(path)
+    if target.suffix.lower() == ".pdf":
+        target = Path(str(target) + AUDIT_SUFFIX)
+    if not target.is_file():
+        return f"FAIL  audit sidecar not found: {target}"
+    ok = verify_sidecar(target)
+    return (
+        f"OK    signature verifies for {target}"
+        if ok
+        else f"FAIL  signature does NOT verify for {target}"
+    )
+
+
+def verify_watermark(
+    path: str,
+) -> str:  # pragma: no cover - mcp tool callback
+    """Detect the AudioSeal watermark in an audio file.
+
+    Returns ``PRESENT``/``ABSENT`` plus the mean detector
+    confidence.  Requires the ``audioseal`` package to be
+    installed (``pip install akande[watermark]``); reports
+    the missing-dep state honestly otherwise.
+    """
+    from pathlib import Path
+
+    from akande.watermark import (
+        _audioseal_available,
+        detect_watermark,
+    )
+
+    target = Path(path)
+    if not target.is_file():
+        return f"FAIL audio file not found: {target}"
+    if not _audioseal_available():
+        return "FAIL audioseal not installed — cannot verify watermark"
+    suffix = target.suffix.lower().lstrip(".")
+    fmt = suffix if suffix in {"mp3", "wav"} else "mp3"
+    present, confidence = detect_watermark(target.read_bytes(), fmt=fmt)
+    label = "PRESENT" if present else "ABSENT"
+    return f"{label} confidence={confidence:.3f} for {target}"
+
+
+def conversation_list(  # pragma: no cover - mcp tool callback
+    user_id: str = "default", limit: int = 20
+) -> str:
+    """List recent conversations for a user.
+
+    Returns JSON-encoded ``[{id, title, created_at, updated_at}]``
+    sorted by ``updated_at`` descending.  Useful as the entry
+    point for an MCP client that wants to drill into a past
+    thread.
+    """
+    from akande.conversation import ConversationStore
+
+    store = ConversationStore()
+    convs = store.list(user_id=user_id, limit=int(limit))
+    return json.dumps(
+        [
+            {
+                "id": c.id,
+                "title": c.title,
+                "created_at": str(c.created_at),
+                "updated_at": str(c.updated_at),
+            }
+            for c in convs
+        ],
+        sort_keys=True,
+    )
+
+
 def build_server(
     tool_registry: ToolRegistry | None = None,
 ) -> Any:
@@ -79,132 +191,18 @@ def build_server(
     registry = tool_registry or default_registry()
     app = FastMCP(SERVER_NAME)
 
-    # -- akande.web_search / akande.fetch_url ----------------------
-    for tool in [registry.get(n) for n in registry.names()]:
-        if tool is None:
-            continue
-        _register_tool(app, tool)
+    for name in registry.names():
+        tool = registry.get(name)
+        if tool is not None:
+            _register_tool(app, tool)
 
-    # -- akande.briefing -------------------------------------------
-    @app.tool()
-    def briefing(
-        question: str,
-    ) -> str:  # pragma: no cover - mcp tool callback
-        """Generate a BLUF-formatted executive briefing for a question.
-
-        Calls the LLM provider configured by ``LLM_PROVIDER``
-        (default ``openai``).  Returns the assistant's response
-        verbatim.  This is the headline Àkàndé capability — most
-        MCP clients should reach for it first.
-        """
-        from akande.config import OPENAI_DEFAULT_MODEL
-        from akande.providers import get_provider
-        from akande.services import SYSTEM_PROMPT
-
-        provider = get_provider()
-        response = provider.generate_response_sync(
-            question,
-            SYSTEM_PROMPT,
-            OPENAI_DEFAULT_MODEL or "gpt-4o-mini",
-            None,
-        )
-        try:
-            return str(response.choices[0].message.content or "")
-        except (AttributeError, IndexError, TypeError):
-            return ""
-
-    # -- akande.verify_audit ---------------------------------------
-    @app.tool()
-    def verify_audit(
-        path: str,
-    ) -> str:  # pragma: no cover - mcp tool callback
-        """Verify the Ed25519 signature on a sidecar audit JSON.
-
-        Pass the path to either the ``.audit.json`` sidecar or the
-        ``.pdf`` it was emitted alongside.  Returns ``OK`` or
-        ``FAIL`` plus the path inspected.
-        """
-        from pathlib import Path
-
-        from akande.audit import (
-            AUDIT_SUFFIX,
-            verify_sidecar,
-        )
-
-        target = Path(path)
-        if target.suffix.lower() == ".pdf":
-            target = Path(str(target) + AUDIT_SUFFIX)
-        if not target.is_file():
-            return f"FAIL  audit sidecar not found: {target}"
-        ok = verify_sidecar(target)
-        return (
-            f"OK    signature verifies for {target}"
-            if ok
-            else f"FAIL  signature does NOT verify for {target}"
-        )
-
-    # -- akande.verify_watermark -----------------------------------
-    @app.tool()
-    def verify_watermark(
-        path: str,
-    ) -> str:  # pragma: no cover - mcp tool callback
-        """Detect the AudioSeal watermark in an audio file.
-
-        Returns ``PRESENT``/``ABSENT`` plus the mean detector
-        confidence.  Requires the ``audioseal`` package to be
-        installed (``pip install akande[watermark]``); reports
-        the missing-dep state honestly otherwise.
-        """
-        from pathlib import Path
-
-        from akande.watermark import (
-            _audioseal_available,
-            detect_watermark,
-        )
-
-        target = Path(path)
-        if not target.is_file():
-            return f"FAIL audio file not found: {target}"
-        if not _audioseal_available():
-            return (
-                "FAIL audioseal not installed — cannot verify watermark"
-            )
-        suffix = target.suffix.lower().lstrip(".")
-        fmt = suffix if suffix in {"mp3", "wav"} else "mp3"
-        present, confidence = detect_watermark(
-            target.read_bytes(), fmt=fmt
-        )
-        label = "PRESENT" if present else "ABSENT"
-        return f"{label} confidence={confidence:.3f} for {target}"
-
-    # -- akande.conversation_list ----------------------------------
-    @app.tool()
-    def conversation_list(  # pragma: no cover - mcp tool callback
-        user_id: str = "default", limit: int = 20
-    ) -> str:
-        """List recent conversations for a user.
-
-        Returns JSON-encoded ``[{id, title, created_at, updated_at}]``
-        sorted by ``updated_at`` descending.  Useful as the entry
-        point for an MCP client that wants to drill into a past
-        thread.
-        """
-        from akande.conversation import ConversationStore
-
-        store = ConversationStore()
-        convs = store.list(user_id=user_id, limit=int(limit))
-        return json.dumps(
-            [
-                {
-                    "id": c.id,
-                    "title": c.title,
-                    "created_at": str(c.created_at),
-                    "updated_at": str(c.updated_at),
-                }
-                for c in convs
-            ],
-            sort_keys=True,
-        )
+    for callback in (
+        briefing,
+        verify_audit,
+        verify_watermark,
+        conversation_list,
+    ):
+        app.tool()(callback)
 
     logger.info(
         "Akande MCP server built",

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2024-2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (C) 2024 Sebastien Rousseau.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -806,6 +808,121 @@ class AkandeApp(App):
 
     # ── Question worker ─────────────────────────────────────
 
+    def _open_streaming_bubble(
+        self,
+    ) -> None:  # pragma: no cover - thread worker
+        self._hide_thinking()
+        bubble = self._mount_bubble("assistant", "")
+        bubble.add_class("streaming")
+        self._streaming_bubble = bubble
+
+    def _stream_md(
+        self, markdown: str, tokens_delta: int
+    ) -> None:  # pragma: no cover - thread worker
+        if self._streaming_bubble is None:
+            return
+        self._streaming_bubble.append_markdown(markdown)
+        self._update_status(tokens_delta=tokens_delta)
+        chat = self.query_one("#chat", VerticalScroll)
+        chat.scroll_end(animate=False)
+
+    async def _drive_question_stream(
+        self, question: str, stream_start: float
+    ) -> str:  # pragma: no cover - thread worker
+        import time as _time
+
+        # Throttle UI updates to ~10/s so Textual's main thread does
+        # not back-pressure fast streaming providers.
+        update_interval_s = 0.10
+        buffer: list[str] = []
+        last_push = 0.0
+        tokens_since_push = 0
+        first = True
+
+        async for delta in self.akande.generate_stream(question):
+            if not delta:
+                continue
+            buffer.append(delta)
+            tokens_since_push += 1
+            if first:
+                self.call_from_thread(self._open_streaming_bubble)
+                first = False
+            now = _time.monotonic()
+            if (now - last_push) >= update_interval_s:
+                last_push = now
+                self.call_from_thread(
+                    self._stream_md, "".join(buffer), tokens_since_push
+                )
+                tokens_since_push = 0
+
+        full_text = "".join(buffer)
+        if full_text:
+            self.call_from_thread(
+                self._stream_md, full_text, tokens_since_push
+            )
+            latency_ms = int((_time.monotonic() - stream_start) * 1000)
+            self.call_from_thread(self._update_status, 0, latency_ms)
+        return full_text
+
+    def _export_question_artifacts(
+        self, question: str, response: str, clean: str
+    ) -> None:  # pragma: no cover - thread worker
+        pdf_path = generate_pdf(question, response)
+        csv_path = generate_csv(question, clean)
+        parts = [
+            *(f"PDF  {pdf_path}" for _ in (1,) if pdf_path),
+            *(f"CSV  {csv_path}" for _ in (1,) if csv_path),
+        ]
+        if parts:
+            self._write_file("   ".join(parts))
+
+    def _finalise_question_ui(
+        self, question: str, response: str
+    ) -> None:  # pragma: no cover - thread worker
+        self._hide_thinking()
+        if not response:
+            self._write_error("No response was generated.")
+            return
+
+        if self._streaming_bubble is None:
+            self._mount_bubble("assistant", response)
+        else:
+            self._streaming_bubble.append_markdown(response)
+            self._streaming_bubble.remove_class("streaming")
+            self._streaming_bubble = None
+
+        self._last_question = question
+        self._last_response = response
+        self._history.append(
+            {
+                "question": question,
+                "response": response,
+                "timestamp": datetime.now(tz=UTC).strftime("%H:%M:%S"),
+            }
+        )
+        self._export_question_artifacts(
+            question, response, strip_markdown(response)
+        )
+
+    def _speak_clean_response(
+        self, response: str
+    ) -> None:  # pragma: no cover - thread worker
+        import asyncio
+
+        if not response:
+            return
+        try:
+            with _suppress_stderr():
+                asyncio.run(self.akande.speak(strip_markdown(response)))
+        except Exception:
+            pass
+
+    def _show_worker_error(
+        self, msg: str
+    ) -> None:  # pragma: no cover - thread worker
+        self._hide_thinking()
+        self._write_error(msg)
+
     @work(exclusive=True, thread=True)
     def handle_question(
         self, question: str
@@ -814,134 +931,21 @@ class AkandeApp(App):
         import time as _time
 
         self.akande.reset_cancel()
-        buffer: list[str] = []
-
-        # Throttle UI updates to ~10/s.  claude_cli emits 30–60
-        # deltas/s once streaming starts; each `call_from_thread`
-        # waits for the main Textual thread to process the message
-        # so the worker stalls on every token and the subprocess
-        # pipe back-pressures, freezing the TUI.
-        _UPDATE_INTERVAL_S = 0.10
         stream_start = _time.monotonic()
-
-        def _open_streaming_bubble() -> None:
-            self._hide_thinking()
-            bubble = self._mount_bubble("assistant", "")
-            bubble.add_class("streaming")
-            self._streaming_bubble = bubble
-
-        def _stream_md(markdown: str, tokens_delta: int) -> None:
-            if self._streaming_bubble is None:
-                return
-            self._streaming_bubble.append_markdown(markdown)
-            self._update_status(tokens_delta=tokens_delta)
-            chat = self.query_one("#chat", VerticalScroll)
-            chat.scroll_end(animate=False)
-
-        async def _drive_stream() -> str:
-            last_push = 0.0
-            tokens_since_push = 0
-            first = True
-            async for delta in self.akande.generate_stream(question):
-                if not delta:
-                    continue
-                buffer.append(delta)
-                tokens_since_push += 1
-                if first:
-                    self.call_from_thread(_open_streaming_bubble)
-                    first = False
-                now = _time.monotonic()
-                if (now - last_push) < _UPDATE_INTERVAL_S:
-                    continue
-                last_push = now
-                snapshot = "".join(buffer)
-                self.call_from_thread(
-                    _stream_md, snapshot, tokens_since_push
-                )
-                tokens_since_push = 0
-            if buffer:
-                final_snapshot = "".join(buffer)
-                self.call_from_thread(
-                    _stream_md, final_snapshot, tokens_since_push
-                )
-                latency_ms = int(
-                    (_time.monotonic() - stream_start) * 1000
-                )
-                self.call_from_thread(
-                    self._update_status, 0, latency_ms
-                )
-            return "".join(buffer)
-
         try:
-            response = asyncio.run(_drive_stream())
-
-            def _finalise_ui() -> None:
-                self._hide_thinking()
-                if not response:
-                    self._write_error("No response was generated.")
-                    return
-
-                clean = strip_markdown(response)
-                # The streaming bubble already holds the full
-                # markdown — just drop the streaming class so the
-                # accent border returns to the static assistant
-                # colour.  If no bubble was opened (no deltas), fall
-                # back to mounting one with the final text.
-                if self._streaming_bubble is None:
-                    self._mount_bubble("assistant", response)
-                else:
-                    self._streaming_bubble.append_markdown(response)
-                    self._streaming_bubble.remove_class("streaming")
-                    self._streaming_bubble = None
-
-                self._last_question = question
-                self._last_response = response
-
-                self._history.append(
-                    {
-                        "question": question,
-                        "response": response,
-                        "timestamp": datetime.now(tz=UTC).strftime(
-                            "%H:%M:%S"
-                        ),
-                    }
-                )
-
-                pdf_path = generate_pdf(question, response)
-                csv_path = generate_csv(question, clean)
-                parts = []
-                if pdf_path:
-                    parts.append(f"PDF  {pdf_path}")
-                if csv_path:
-                    parts.append(f"CSV  {csv_path}")
-                if parts:
-                    self._write_file("   ".join(parts))
-
-            self.call_from_thread(_finalise_ui)
-
-            if response:
-                clean = strip_markdown(response)
-                try:
-                    with _suppress_stderr():
-                        asyncio.run(self.akande.speak(clean))
-                except Exception:
-                    pass
+            response = asyncio.run(
+                self._drive_question_stream(question, stream_start)
+            )
+            self.call_from_thread(
+                self._finalise_question_ui, question, response
+            )
+            self._speak_clean_response(response)
         except LLMError as llm_exc:
-            msg = llm_exc.user_message
-
-            def _show_llm_error():
-                self._hide_thinking()
-                self._write_error(msg)
-
-            self.call_from_thread(_show_llm_error)
+            self.call_from_thread(
+                self._show_worker_error, llm_exc.user_message
+            )
         except Exception as gen_exc:
-            msg = str(gen_exc)
-
-            def _show_error():
-                self._hide_thinking()
-                self._write_error(msg)
-
-            self.call_from_thread(_show_error)
+            self.call_from_thread(self._show_worker_error, str(gen_exc))
 
     # ── Voice ───────────────────────────────────────────────
 

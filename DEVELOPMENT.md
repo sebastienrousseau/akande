@@ -41,3 +41,17 @@ tests/
   test_stt.py           STT backend and transcriber tests
   test_watermark.py     AudioSeal watermarking unit and integration tests
 ```
+
+## Release Automation Secret (`RELEASE_PLEASE_TOKEN`)
+
+`.github/workflows/release-please.yml` uses `secrets.RELEASE_PLEASE_TOKEN`
+(falling back to `GITHUB_TOKEN` in forks) so that `release-please` pull
+requests trigger `pull_request` CI checks and published GitHub releases
+trigger `.github/workflows/publish.yml` automatically. Create a
+fine-grained Personal Access Token scoped only to
+`sebastienrousseau/akande` with **Contents: Read and write** and **Pull
+requests: Read and write**, then register it with:
+
+```bash
+gh secret set RELEASE_PLEASE_TOKEN --repo sebastienrousseau/akande
+```

@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-License-Identifier: Apache-2.0 OR MIT
 # Copyright (C) 2026 Sebastien Rousseau.
 #
 # Licensed under the Apache License, Version 2.0 (the "License").
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Callable
 
 from .audit import verify_command, verify_watermark_command
 from .data import data_command
@@ -21,16 +24,18 @@ from .mcp import mcp_command
 from .server import server_command
 from .skill import skill_command
 
-KNOWN_SUBCOMMANDS = {
-    "data",
-    "verify-audit",
-    "verify-pdf",
-    "verify-watermark",
-    "mcp",
-    "install-local",
-    "skill",
-    "server",
+_COMMAND_HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
+    "data": data_command,
+    "verify-audit": verify_command,
+    "verify-pdf": verify_command,
+    "verify-watermark": verify_watermark_command,
+    "mcp": mcp_command,
+    "install-local": install_local_command,
+    "skill": skill_command,
+    "server": server_command,
 }
+
+KNOWN_SUBCOMMANDS = set(_COMMAND_HANDLERS)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -199,6 +204,16 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _print_version() -> int:
+    try:
+        from importlib.metadata import version
+
+        print(version("akande"))
+    except Exception:
+        print("akande (version unknown)")
+    return 0
+
+
 def dispatch_subcommand(
     argv: list[str] | None = None,
 ) -> int | None:
@@ -221,34 +236,13 @@ def dispatch_subcommand(
         _build_parser().print_help()
         return 0
     if args_list and args_list[0] in {"--version", "-V"}:
-        try:
-            from importlib.metadata import version
-
-            print(version("akande"))
-        except Exception:
-            print("akande (version unknown)")
-        return 0
+        return _print_version()
     if not args_list or args_list[0] not in KNOWN_SUBCOMMANDS:
         return None
     parser = _build_parser()
     ns = parser.parse_args(args_list)
-    if ns.command == "data":
-        return data_command(ns)
-    if ns.command in {"verify-audit", "verify-pdf"}:
-        return verify_command(ns)
-    if (
-        ns.command == "verify-watermark"
-    ):  # pragma: no cover - exercised via subcommand routing
-        return verify_watermark_command(ns)
-    if ns.command == "mcp":  # pragma: no cover - tested directly
-        return mcp_command(ns)
-    if (
-        ns.command == "install-local"
-    ):  # pragma: no cover - tested directly
-        return install_local_command(ns)
-    if ns.command == "skill":  # pragma: no cover - tested directly
-        return skill_command(ns)
-    if ns.command == "server":  # pragma: no cover - boots a real server
-        return server_command(ns)
+    handler = _COMMAND_HANDLERS.get(ns.command)
+    if handler is not None:
+        return handler(ns)
     parser.print_help()  # pragma: no cover - argparse rejects unknown earlier
     return 2  # pragma: no cover
