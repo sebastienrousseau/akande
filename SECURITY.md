@@ -15,8 +15,7 @@ Please **do not** open a public GitHub issue for security problems.
 
 You can report vulnerabilities privately through GitHub at [Private Vulnerability Reporting](https://github.com/sebastienrousseau/akande/security/advisories/new).
 
-Alternatively, email [sebastian.rousseau@gmail.com](mailto:sebastian.rousseau@gmail.com) with subject prefix
-`[security][akande]`. Include:
+Include:
 
 - Type of issue (e.g. prompt injection, RCE, SSRF, auth bypass, path
   traversal, dependency CVE).
