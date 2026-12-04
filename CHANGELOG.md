@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.14](https://github.com/sebastienrousseau/akande/compare/v0.0.13...v0.0.14) (2026-12-04)
+
+
+### Features
+
+* add glama.json and Glama score badge ([2bc184a](https://github.com/sebastienrousseau/akande/commit/2bc184ad48a54bf1dc622a672a591a2ed4a1250a))
+* **v0.0.14:** add glama.json and Glama badge ([61c9c16](https://github.com/sebastienrousseau/akande/commit/61c9c167bc1bc8a26a0803e34ce90634a8083c24))
+
 ## [0.0.13](https://github.com/sebastienrousseau/akande/compare/v0.0.12...v0.0.13) (2026-12-01)
 
 
