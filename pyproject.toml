@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastian.rousseau@gmail.com>
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
 [build-system]
@@ -18,7 +18,7 @@ license = "Apache-2.0 OR MIT"
 license-files = ["LICENSE-APACHE", "LICENSE-MIT"]
 requires-python = ">=3.11"
 authors = [
-    {name = "Sebastien Rousseau", email = "sebastian.rousseau@gmail.com"},
+    {name = "Sebastien Rousseau", email = "sebastienrousseau@users.noreply.github.com"},
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
