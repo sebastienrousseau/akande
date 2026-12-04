@@ -1,0 +1,45 @@
+{
+  "$schema": "https://glama.ai/api/mcp/v1/schemas/glama.json",
+  "maintainers": [
+    "sebastienrousseau"
+  ],
+  "title": "akande: self-hosted executive briefing assistant over MCP, with Ed25519 audit verification",
+  "display_name": "Akande MCP",
+  "description": "Model Context Protocol server for Akande, a self-hosted, provider-agnostic voice assistant that answers questions as structured BLUF executive briefings. Exposes 6 tools over stdio or streamable HTTP: generate a briefing with the configured LLM provider (briefing), fetch an HTTPS page as text with SSRF guards (fetch_url), search the web through Brave, Tavily or key-less DuckDuckGo (web_search), verify the Ed25519 signature on a briefing's audit sidecar (verify_audit), detect the AudioSeal watermark in generated audio (verify_watermark), and list past conversations (conversation_list). Starts without credentials; only briefing needs an LLM provider key.",
+  "version": "0.0.13",
+  "repository": "https://github.com/sebastienrousseau/akande",
+  "homepage": "https://akande.co",
+  "license": "Apache-2.0 OR MIT",
+  "language": "Python",
+  "runtime": "python",
+  "categories": [
+    "research-and-data",
+    "search"
+  ],
+  "tags": [
+    "voice-assistant",
+    "executive-briefing",
+    "bluf",
+    "llm",
+    "provider-agnostic",
+    "self-hosted",
+    "web-search",
+    "audit",
+    "ed25519",
+    "watermark",
+    "audioseal",
+    "eu-ai-act"
+  ],
+  "mcpServers": {
+    "akande": {
+      "command": "akande",
+      "args": [
+        "mcp",
+        "serve"
+      ]
+    }
+  },
+  "installation": {
+    "pip": "pip install \"akande[mcp]\""
+  }
+}

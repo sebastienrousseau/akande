@@ -22,6 +22,7 @@ Releases adhere strictly to https://github.com/sebastienrousseau/passmcp/release
   <a href="https://scorecard.dev/viewer/?uri=github.com/sebastienrousseau/akande"><img src="https://img.shields.io/badge/OpenSSF%20Scorecard-Monitored-blue?style=for-the-badge&logo=openssf" alt="OpenSSF Scorecard" /></a>
   <a href="LICENSE-APACHE"><img src="https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-blue.svg?style=for-the-badge" alt="License: Apache-2.0 OR MIT" /></a>
   <a href="docs/POLICIES.md"><img src="https://img.shields.io/badge/python->=3.11-93450a.svg?style=for-the-badge&logo=python" alt="Python >= 3.11" /></a>
+  <a href="https://glama.ai/mcp/servers/sebastienrousseau/akande"><img src="https://glama.ai/mcp/servers/sebastienrousseau/akande/badges/score.svg" alt="Glama MCP server score" height="28" /></a>
 </p>
 
 <p align="center">
