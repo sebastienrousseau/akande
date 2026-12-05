@@ -148,3 +148,75 @@ class TestServerBuild:
         monkeypatch.setattr(srv, "_require_mcp_sdk", _no_mcp)
         with pytest.raises(ImportError, match="mcp"):
             srv.build_server()
+
+
+class TestRegistryToolSchema:
+    """Registry tools keep their own arguments when bridged to MCP.
+
+    ``_register_tool`` once registered a bare ``**kwargs`` runner, so
+    FastMCP published a single required ``kwargs`` argument and every
+    ``web_search`` or ``fetch_url`` call with its documented
+    arguments failed validation.
+    """
+
+    @staticmethod
+    def _echo_registry():
+        from akande.tools.base import Tool, ToolRegistry, ToolResult
+
+        class Echo(Tool):
+            name = "echo"
+            description = "Echo the arguments back."
+
+            @property
+            def input_schema(self):
+                return {
+                    "type": "object",
+                    "properties": {
+                        "query": {
+                            "type": "string",
+                            "description": "Text to echo",
+                        },
+                        "limit": {
+                            "type": "integer",
+                            "description": "Cap",
+                            "minimum": 1,
+                            "maximum": 10,
+                        },
+                    },
+                    "required": ["query"],
+                }
+
+            def run(self, args):
+                return ToolResult(
+                    content=json.dumps(args, sort_keys=True)
+                )
+
+        registry = ToolRegistry()
+        registry.register(Echo())
+        return registry
+
+    def _app(self):
+        pytest.importorskip("mcp")
+        from akande.mcp.server import build_server
+
+        return build_server(self._echo_registry())
+
+    def test_input_schema_lists_the_tool_arguments(self):
+        import asyncio
+
+        tools = asyncio.run(self._app().list_tools())
+        tool = next(t for t in tools if t.name == "echo")
+        schema = tool.model_dump(by_alias=True)["inputSchema"]
+        assert set(schema["properties"]) == {"query", "limit"}
+        assert schema["required"] == ["query"]
+        query = schema["properties"]["query"]
+        assert query["description"] == "Text to echo"
+
+    def test_call_passes_documented_arguments_through(self):
+        import asyncio
+
+        app = self._app()
+        result = asyncio.run(app.call_tool("echo", {"query": "x"}))
+        text = json.dumps(result, default=str)
+        assert '\\"query\\": \\"x\\"' in text
+        assert "limit" not in text

@@ -32,9 +32,12 @@ to Àkàndé itself.
 
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 from typing import Any
+
+from pydantic import Field
 
 from akande.tools import default_registry
 from akande.tools.base import ToolError, ToolRegistry
@@ -260,8 +263,9 @@ def _register_tool(app: Any, tool: Any) -> None:
     def _runner(
         **kwargs: Any,
     ) -> str:  # pragma: no cover - mcp tool callback
+        args = {k: v for k, v in kwargs.items() if v is not None}
         try:
-            result = tool.run(kwargs)
+            result = tool.run(args)
         except ToolError as exc:
             return f"error: {exc}"
         if result.metadata:
@@ -270,7 +274,51 @@ def _register_tool(app: Any, tool: Any) -> None:
 
     _runner.__name__ = name
     _runner.__doc__ = description
+    # FastMCP derives the published ``inputSchema`` from the
+    # signature; a bare ``**kwargs`` would publish one required
+    # ``kwargs`` argument instead of the tool's own fields.
+    vars(_runner)["__signature__"] = _schema_signature(
+        tool.input_schema
+    )
     app.add_tool(_runner, name=name, description=description)
+
+
+_JSON_TYPES: dict[str, type] = {
+    "string": str,
+    "integer": int,
+    "number": float,
+    "boolean": bool,
+}
+
+
+def _schema_signature(schema: dict[str, Any]) -> inspect.Signature:
+    """Build a keyword-only signature from a tool's JSON input schema.
+
+    Each property becomes a parameter whose pydantic ``Field`` keeps
+    the property's description and ``minimum``/``maximum`` bounds;
+    properties outside ``required`` default to ``None``.
+    """
+    required = set(schema.get("required", ()))
+    params = []
+    for prop_name, prop in schema.get("properties", {}).items():
+        py_type = _JSON_TYPES[prop.get("type", "string")]
+        field = Field(
+            default=... if prop_name in required else None,
+            description=prop.get("description"),
+            ge=prop.get("minimum"),
+            le=prop.get("maximum"),
+        )
+        params.append(
+            inspect.Parameter(
+                prop_name,
+                inspect.Parameter.KEYWORD_ONLY,
+                default=field,
+                annotation=py_type
+                if prop_name in required
+                else py_type | None,
+            )
+        )
+    return inspect.Signature(params, return_annotation=str)
 
 
 def serve(
