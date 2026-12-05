@@ -42,10 +42,23 @@ TIMEOUT_S = 8.0
 class WebSearchTool(Tool):
     name = "web_search"
     description = (
-        "Search the public web for a query and return the top "
-        "results.  Backed by Brave Search when BRAVE_API_KEY "
-        "is set, Tavily when TAVILY_API_KEY is set, and a "
-        "key-less DuckDuckGo HTML scrape otherwise."
+        "Search the public web and return the top results, each with "
+        "its title, url and snippet. Use it to find pages; to read a "
+        "page, pass a result's url to fetch_url. Backend: Brave "
+        "Search when BRAVE_API_KEY is set, else Tavily when "
+        "TAVILY_API_KEY is set, else a key-less scrape of "
+        "DuckDuckGo's HTML results; when Brave or Tavily fails, the "
+        "next backend is tried. Read-only: the query goes to that "
+        "search provider (8 second timeout) and nothing is stored. "
+        "Returns text: a line 'Top <n> results for <query> (via "
+        "<backend>):', then a numbered entry per result with its "
+        "title, url and snippet (snippet left out when empty), then "
+        'a line [meta: {"backend": ..., "count": ...}] giving the '
+        "backend that answered and the number of results. With no "
+        "match it returns 'No results found for <query> "
+        "(backend=<backend>).' and a count of 0. An empty query, or "
+        "DuckDuckGo being unreachable, returns a line starting "
+        "'error:'."
     )
 
     @property
@@ -55,12 +68,19 @@ class WebSearchTool(Tool):
             "properties": {
                 "query": {
                     "type": "string",
-                    "description": "What to search for",
+                    "description": (
+                        "Search terms taken from the user's question, "
+                        "as typed into a search engine, for example "
+                        "'EU AI Act Article 50 transparency'. Must "
+                        "not be empty."
+                    ),
                 },
                 "limit": {
                     "type": "integer",
                     "description": (
-                        "Maximum number of results (default 5, max 10)"
+                        "How many results to return, from 1 to 10 "
+                        "(default 5). Fewer come back when the "
+                        "backend has fewer matches."
                     ),
                     "minimum": 1,
                     "maximum": 10,
