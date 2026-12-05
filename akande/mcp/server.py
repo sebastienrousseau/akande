@@ -35,7 +35,7 @@ from __future__ import annotations
 import inspect
 import json
 import logging
-from typing import Any
+from typing import Annotated, Any
 
 from pydantic import Field
 
@@ -45,6 +45,82 @@ from akande.tools.base import ToolError, ToolRegistry
 logger = logging.getLogger(__name__)
 
 SERVER_NAME = "akande"
+
+# What ``tools/list`` publishes for the four tools defined here; the
+# docstrings below stay developer notes.  tests/test_mcp_descriptions.py
+# fails when a description stops naming a returned field or a sibling.
+DESCRIPTIONS: dict[str, str] = {
+    "briefing": (
+        "Answer one question as an executive briefing in BLUF form "
+        "(bottom line first, then context, analysis and "
+        "recommendations, in prose paragraphs), written by the LLM "
+        "provider configured on the server: LLM_PROVIDER (default "
+        "openai) with the model in OPENAI_DEFAULT_MODEL, else "
+        "gpt-4o-mini, so set that to a model the provider serves. "
+        "Single turn: no history is read or saved, so the answer "
+        "does not appear in conversation_list, and no audit sidecar "
+        "is written for verify_audit. It does not browse: to ground "
+        "a briefing in current sources, call web_search and "
+        "fetch_url first and put what they return into the "
+        "question. Each call is one request to the provider, billed "
+        "to the operator's key. Returns the briefing as plain text, "
+        "the provider's reply verbatim, or an empty string when the "
+        "provider returns no content. Fails with an error when the "
+        "provider name is unknown, its API key is missing, "
+        "AKANDE_MODE=offline refuses a non-local provider, or the "
+        "provider request fails."
+    ),
+    "verify_audit": (
+        "Check the Ed25519 signature on a briefing's audit sidecar, "
+        "the .audit.json record Akande writes next to a briefing "
+        "PDF, to show the record was signed by this installation "
+        "and not altered since. Use verify_watermark instead to "
+        "check the AudioSeal watermark in generated audio. The "
+        "sidecar is only read; the public key comes from "
+        "AKANDE_HOME/keys (default ~/.akande/keys), and when no key "
+        "exists yet a new key pair is created there, so a sidecar "
+        "signed elsewhere reports FAIL. Returns one line of text: "
+        "'OK    signature verifies for <path>', 'FAIL  signature "
+        "does NOT verify for <path>' (also for a sidecar with no "
+        "signature block), or 'FAIL  audit sidecar not found: "
+        "<path>', where <path> is the sidecar file inspected. A "
+        "sidecar that is not JSON or has missing or unexpected "
+        "manifest fields returns an error."
+    ),
+    "verify_watermark": (
+        "Detect the AudioSeal watermark Akande can embed in the "
+        "speech it synthesises (EU AI Act Article 50 marking), to "
+        "check whether an audio file on the server came from "
+        "Akande's text-to-speech. Use verify_audit instead to check "
+        "a briefing's signed .audit.json record. Needs the "
+        "akande[watermark] extra (audioseal, torch, torchaudio) on "
+        "the server; the detector model loads on first use. "
+        "Read-only. Returns one line of text: 'PRESENT "
+        "confidence=<0.000 to 1.000> for <path>' or 'ABSENT "
+        "confidence=... for <path>', where confidence is the "
+        "detector's mean probability and PRESENT means it is above "
+        "0.5; audio that cannot be decoded reports ABSENT with "
+        "confidence=0.000. Returns a line starting 'FAIL audio file "
+        "not found' when the path is not a file, and one starting "
+        "'FAIL audioseal not installed' when the extra is missing."
+    ),
+    "conversation_list": (
+        "List the conversations Akande's web server has saved for "
+        "one user, most recently updated first, to find a past "
+        "thread's id. Reads the conversations.db SQLite store in "
+        "today's date-stamped output directory (./YYYY-MM-DD/ under "
+        "the server's working directory); conversations saved on "
+        "earlier days sit in earlier directories and are not "
+        "listed. When that directory or database does not exist it "
+        "is created empty and the result is []. Metadata only: no "
+        "MCP tool reads a conversation's turns, and briefing does "
+        "not save its answers here. Returns a JSON array of objects "
+        "with id (the conversation identifier), title (null unless "
+        "one was set; the web UI sets none), created_at and "
+        "updated_at (UTC, 'YYYY-MM-DD HH:MM:SS'). An unknown "
+        "user_id returns []."
+    ),
+}
 
 
 def _require_mcp_sdk() -> Any:
@@ -73,7 +149,18 @@ def _require_mcp_sdk() -> Any:
 
 
 def briefing(
-    question: str,
+    question: Annotated[
+        str,
+        Field(
+            description=(
+                "The question or topic to brief on, in plain text, "
+                "from the user's request, for example 'Should we "
+                "move our EU workloads to a sovereign cloud this "
+                "year?'. Include any web_search or fetch_url text "
+                "the briefing should rely on."
+            )
+        ),
+    ],
 ) -> str:  # pragma: no cover - mcp tool callback
     """Generate a BLUF-formatted executive briefing for a question.
 
@@ -100,7 +187,18 @@ def briefing(
 
 
 def verify_audit(
-    path: str,
+    path: Annotated[
+        str,
+        Field(
+            description=(
+                "Path on the server's filesystem to the .audit.json "
+                "sidecar, or to the briefing .pdf it sits beside (the "
+                "tool then reads <pdf>.audit.json), for example "
+                "'2026-12-05/briefing.pdf'. Relative paths resolve "
+                "against the server's working directory."
+            )
+        ),
+    ],
 ) -> str:  # pragma: no cover - mcp tool callback
     """Verify the Ed25519 signature on a sidecar audit JSON.
 
@@ -126,7 +224,17 @@ def verify_audit(
 
 
 def verify_watermark(
-    path: str,
+    path: Annotated[
+        str,
+        Field(
+            description=(
+                "Path on the server's filesystem to the audio file, "
+                "usually one Akande's text-to-speech wrote, for "
+                "example '2026-12-05/answer.mp3'. Files ending .wav "
+                "are decoded as WAV and all others as MP3."
+            )
+        ),
+    ],
 ) -> str:  # pragma: no cover - mcp tool callback
     """Detect the AudioSeal watermark in an audio file.
 
@@ -155,7 +263,26 @@ def verify_watermark(
 
 
 def conversation_list(  # pragma: no cover - mcp tool callback
-    user_id: str = "default", limit: int = 20
+    user_id: Annotated[
+        str,
+        Field(
+            description=(
+                "Owner of the conversations. The web UI saves every "
+                "conversation as 'default' (the default); use another "
+                "id only if the operator stores conversations under "
+                "it, the same id `akande data export --user` takes."
+            )
+        ),
+    ] = "default",
+    limit: Annotated[
+        int,
+        Field(
+            description=(
+                "Most conversations to return, newest first (default "
+                "20). Raise it to look further back in today's store."
+            )
+        ),
+    ] = 20,
 ) -> str:
     """List recent conversations for a user.
 
@@ -205,7 +332,7 @@ def build_server(
         verify_watermark,
         conversation_list,
     ):
-        app.tool()(callback)
+        app.tool(description=DESCRIPTIONS[callback.__name__])(callback)
 
     logger.info(
         "Akande MCP server built",

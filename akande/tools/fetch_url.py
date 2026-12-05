@@ -122,10 +122,25 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
 class FetchURLTool(Tool):
     name = "fetch_url"
     description = (
-        "Fetch the body of an HTTPS URL (1 MB cap) and return "
-        "the text content with HTML tags stripped.  Refuses "
-        "non-HTTPS schemes, binary content types, and "
-        "responses larger than the cap."
+        "Download one HTTPS page and return its readable text: HTML "
+        "is converted to text with script, style and noscript "
+        "content dropped; plain text, Markdown, CSV, JSON and XML "
+        "come back as they are. Use it on a URL you already have, "
+        "such as the url of a web_search result; call web_search "
+        "first to find pages. Read-only: one GET request (8 second "
+        "timeout), redirects followed only to HTTPS addresses, "
+        "nothing stored. Returns the text, cut to max_chars and "
+        "ending in a '[truncated]' line when longer, followed by a "
+        "line [meta: {...}] with url (as requested), content_type, "
+        "bytes (size of the downloaded body) and chars (length of "
+        "the returned text). Returns a line starting 'error:' when "
+        "the URL is not https:// or has no host; when the host, or "
+        "a redirect target, is localhost or resolves to a private, "
+        "loopback, link-local, reserved or multicast address; when "
+        "the content type is not text/html, text/plain, "
+        "text/markdown, text/csv, application/json or "
+        "application/xml; when the body exceeds 1 MB; or on an HTTP "
+        "error status or network failure."
     )
 
     @property
@@ -135,13 +150,22 @@ class FetchURLTool(Tool):
             "properties": {
                 "url": {
                     "type": "string",
-                    "description": "HTTPS URL to fetch",
+                    "description": (
+                        "Full https:// address to read, usually the "
+                        "url of a web_search result or a link the "
+                        "user gave, for example "
+                        "'https://eur-lex.europa.eu/eli/reg/2024/1689/oj'."
+                        " http:// and private-network addresses are "
+                        "refused."
+                    ),
                 },
                 "max_chars": {
                     "type": "integer",
                     "description": (
-                        "Truncate body to this many characters "
-                        "(default 8000)"
+                        "Most characters of text to return, from 100 "
+                        "to 50000 (default 8000); longer text is cut "
+                        "and marked '[truncated]'. Raise it for long "
+                        "documents, lower it to save context."
                     ),
                     "minimum": 100,
                     "maximum": 50_000,
