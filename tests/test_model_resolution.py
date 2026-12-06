@@ -20,6 +20,7 @@ def anthropic_unset(monkeypatch):
     """Select Anthropic with no model configured; capture calls."""
     monkeypatch.setattr(config, "LLM_PROVIDER", "anthropic")
     monkeypatch.setattr(config, "OPENAI_DEFAULT_MODEL", None)
+    monkeypatch.setattr(config, "AKANDE_MODEL", None, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setenv("AKANDE_MODE", "online")
     block = MagicMock()
@@ -63,14 +64,34 @@ def test_briefing_skill_uses_provider_default(anthropic_unset):
     assert result.metadata["model"] == default
 
 
-def test_configured_model_reads_openai_var(monkeypatch):
+def test_configured_model_prefers_akande_model(monkeypatch):
+    monkeypatch.setattr(config, "AKANDE_MODEL", "claude-sonnet-5-5")
+    monkeypatch.setattr(config, "OPENAI_DEFAULT_MODEL", "gpt-4o")
+    assert config.configured_model() == "claude-sonnet-5-5"
+
+
+def test_configured_model_falls_back_to_openai_var(monkeypatch):
+    monkeypatch.setattr(config, "AKANDE_MODEL", None)
     monkeypatch.setattr(config, "OPENAI_DEFAULT_MODEL", "gpt-4o")
     assert config.configured_model() == "gpt-4o"
 
 
 def test_configured_model_none_when_unset(monkeypatch):
+    monkeypatch.setattr(config, "AKANDE_MODEL", "")
     monkeypatch.setattr(config, "OPENAI_DEFAULT_MODEL", "")
     assert config.configured_model() is None
+
+
+def test_akande_model_read_from_environment(monkeypatch):
+    import importlib
+
+    monkeypatch.setenv("AKANDE_MODEL", "llama3.1")
+    try:
+        importlib.reload(config)
+        assert config.AKANDE_MODEL == "llama3.1"
+    finally:
+        monkeypatch.delenv("AKANDE_MODEL")
+        importlib.reload(config)
 
 
 def test_configured_model_reaches_provider(
@@ -78,9 +99,7 @@ def test_configured_model_reaches_provider(
 ):
     from akande.pipeline import _default_briefing_fn
 
-    monkeypatch.setattr(
-        config, "OPENAI_DEFAULT_MODEL", "claude-opus-5-5"
-    )
+    monkeypatch.setattr(config, "AKANDE_MODEL", "claude-opus-5-5")
     _default_briefing_fn("what is QE?")
     assert _sent_model(anthropic_unset) == "claude-opus-5-5"
 
@@ -90,6 +109,7 @@ class _Provider:
 
 
 def test_effective_model_uses_provider_default(monkeypatch):
+    monkeypatch.setattr(config, "AKANDE_MODEL", None)
     monkeypatch.setattr(config, "OPENAI_DEFAULT_MODEL", None)
     assert config.effective_model(_Provider()) == "provider-default"
     assert config.effective_model(object()) == ""
@@ -97,13 +117,14 @@ def test_effective_model_uses_provider_default(monkeypatch):
 
 
 def test_effective_model_prefers_configured(monkeypatch):
-    monkeypatch.setattr(config, "OPENAI_DEFAULT_MODEL", "chosen")
+    monkeypatch.setattr(config, "AKANDE_MODEL", "chosen")
     assert config.effective_model(_Provider()) == "chosen"
 
 
 def test_banner_reports_provider_default(monkeypatch):
     from akande.akande import Akande
 
+    monkeypatch.setattr(config, "AKANDE_MODEL", None)
     monkeypatch.setattr(config, "OPENAI_DEFAULT_MODEL", None)
     akande = Akande.__new__(Akande)
     akande.openai_service = _Provider()

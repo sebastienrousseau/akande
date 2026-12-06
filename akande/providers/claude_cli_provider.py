@@ -63,7 +63,8 @@ class ClaudeCliProvider(LLMProvider):
         self._cli_path = cli_path
         # Sonnet is Claude Code's own default; matches the README
         # provider table.  Caller can override via the `model`
-        # argument or by setting OPENAI_DEFAULT_MODEL.
+        # argument or by setting AKANDE_MODEL (or
+        # OPENAI_DEFAULT_MODEL).
         self._default_model = "sonnet"
 
     def _run(

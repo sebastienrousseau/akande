@@ -54,7 +54,7 @@ class AntigravityCliProvider(LLMProvider):
         self._cli_path = cli_path
         # Gemini 2.5 Pro is the public Antigravity default at
         # release.  Caller can override via the `model` argument
-        # or by setting OPENAI_DEFAULT_MODEL.
+        # or by setting AKANDE_MODEL (or OPENAI_DEFAULT_MODEL).
         self._default_model = "gemini-2.5-pro"
 
     def _run(

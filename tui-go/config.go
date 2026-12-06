@@ -40,7 +40,7 @@ func loadConfig() (Config, error) {
 		ServerURL: getenvDefault("AKANDE_SERVER_URL",
 			"http://127.0.0.1:8080"),
 		Provider: getenvDefault("LLM_PROVIDER", "openai"),
-		Model:    getenvDefault("OPENAI_DEFAULT_MODEL", "default"),
+		Model:    getenvDefault("AKANDE_MODEL", getenvDefault("OPENAI_DEFAULT_MODEL", "default")),
 		LogFile:  os.Getenv("AKANDE_TUI_LOG"),
 	}
 

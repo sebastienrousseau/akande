@@ -58,8 +58,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--model",
         default=None,
         help=(
-            "Provider-specific model id (default: "
-            "OPENAI_DEFAULT_MODEL, then the provider's own default)"
+            "Provider-specific model id (default: AKANDE_MODEL, "
+            "then OPENAI_DEFAULT_MODEL, then the provider's own "
+            "default)"
         ),
     )
     p.add_argument(

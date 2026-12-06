@@ -197,6 +197,8 @@ Set configuration through environment variables or `.env` files:
 ```bash
 # Provider selection
 export LLM_PROVIDER=openai  # anthropic, google, ollama, claude_cli, etc.
+export AKANDE_MODEL=gpt-4o-mini  # optional; unset = provider default
+                                 # (OPENAI_DEFAULT_MODEL is the fallback)
 
 # Operational profile
 export AKANDE_PROFILE=eu    # eu (strict compliance) or default

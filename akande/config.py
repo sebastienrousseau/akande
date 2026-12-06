@@ -31,6 +31,10 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 # Gets the name of default OpenAI model to use from the environment variables
 OPENAI_DEFAULT_MODEL = os.getenv("OPENAI_DEFAULT_MODEL")
 
+# Provider-neutral model override.  Takes precedence over
+# OPENAI_DEFAULT_MODEL, which is kept as a fallback for existing setups.
+AKANDE_MODEL = os.getenv("AKANDE_MODEL")
+
 
 def configured_model() -> str | None:
     """Return the model the operator configured, or None.
@@ -38,7 +42,7 @@ def configured_model() -> str | None:
     None means "no model configured": callers pass it through so the
     active provider falls back to its own default model.
     """
-    return OPENAI_DEFAULT_MODEL or None
+    return AKANDE_MODEL or OPENAI_DEFAULT_MODEL or None
 
 
 def effective_model(provider: object) -> str:

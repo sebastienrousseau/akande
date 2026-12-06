@@ -50,7 +50,7 @@ class CodexCliProvider(LLMProvider):
         self._cli_path = cli_path
         # `gpt-5-codex` is the current Codex CLI default.  Caller
         # can override via the `model` argument or by setting
-        # OPENAI_DEFAULT_MODEL.
+        # AKANDE_MODEL (or OPENAI_DEFAULT_MODEL).
         self._default_model = "gpt-5-codex"
 
     def _run(
