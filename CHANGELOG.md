@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.0.14](https://github.com/sebastienrousseau/akande/compare/v0.0.13...v0.0.14) (2026-12-06)
+
+
+### Features
+
+* add glama.json and Glama score badge ([2bc184a](https://github.com/sebastienrousseau/akande/commit/2bc184ad48a54bf1dc622a672a591a2ed4a1250a))
+* **mcp:** say what each tool returns and when ([a8c4fc1](https://github.com/sebastienrousseau/akande/commit/a8c4fc127ec6e3879a4757b8f5049ea1c363b4af))
+* **v0.0.14:** add glama.json and Glama badge ([61c9c16](https://github.com/sebastienrousseau/akande/commit/61c9c167bc1bc8a26a0803e34ce90634a8083c24))
+
+
+### Bug Fixes
+
+* **mcp:** publish registry tool arguments ([f1aee9a](https://github.com/sebastienrousseau/akande/commit/f1aee9afcc99e8cd133e4819792b9e9616493569))
+* **mcp:** publish tool arguments, describe results ([4b45100](https://github.com/sebastienrousseau/akande/commit/4b45100c88756be77a2b8bed52a9d02451503527))
+
 ## [0.0.13](https://github.com/sebastienrousseau/akande/compare/v0.0.12...v0.0.13) (2026-12-01)
 
 
