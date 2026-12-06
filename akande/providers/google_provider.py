@@ -98,7 +98,7 @@ class GoogleProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> ProviderResponse:
         model_name = model or self._default_model
@@ -115,7 +115,7 @@ class GoogleProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> Any:
         model_name = model or self._default_model
@@ -173,7 +173,7 @@ class GoogleProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> AsyncIterator[str]:
         """Native streaming via ``models.generate_content_stream``."""
@@ -235,7 +235,7 @@ class GoogleProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> Any:
         model_name = model or self._default_model

@@ -50,7 +50,9 @@ print(briefing.response)
 
 ## Provider Setup
 
-Set your preferred provider using `LLM_PROVIDER`:
+Set your preferred provider using `LLM_PROVIDER`. To pick a model,
+set `AKANDE_MODEL`; when it is unset, `OPENAI_DEFAULT_MODEL` is read
+instead, and when neither is set each provider uses its own default:
 
 | Provider | Env Value | Required Credentials | Notes |
 | :--- | :--- | :--- | :--- |

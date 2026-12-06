@@ -81,7 +81,7 @@ def tools_payload(
 def run_tool_calling_loop(
     provider: Any,
     messages: list[dict[str, Any]],
-    model: str,
+    model: str | None,
     registry: ToolRegistry,
     *,
     max_iterations: int = DEFAULT_MAX_ITERATIONS,

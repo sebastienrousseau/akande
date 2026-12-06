@@ -55,8 +55,8 @@ DESCRIPTIONS: dict[str, str] = {
         "(bottom line first, then context, analysis and "
         "recommendations, in prose paragraphs), written by the LLM "
         "provider configured on the server: LLM_PROVIDER (default "
-        "openai) with the model in OPENAI_DEFAULT_MODEL, else "
-        "gpt-4o-mini, so set that to a model the provider serves. "
+        "openai) with the model in AKANDE_MODEL, else "
+        "OPENAI_DEFAULT_MODEL, else the provider's own default. "
         "Single turn: no history is read or saved, so the answer "
         "does not appear in conversation_list, and no audit sidecar "
         "is written for verify_audit. It does not browse: to ground "
@@ -169,7 +169,7 @@ def briefing(
     verbatim.  This is the headline Àkàndé capability — most
     MCP clients should reach for it first.
     """
-    from akande.config import OPENAI_DEFAULT_MODEL
+    from akande.config import configured_model
     from akande.providers import get_provider
     from akande.services import SYSTEM_PROMPT
 
@@ -177,7 +177,7 @@ def briefing(
     response = provider.generate_response_sync(
         question,
         SYSTEM_PROMPT,
-        OPENAI_DEFAULT_MODEL or "gpt-4o-mini",
+        configured_model(),
         None,
     )
     try:

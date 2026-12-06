@@ -56,8 +56,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     p.add_argument(
         "--model",
-        default=os.getenv("OPENAI_DEFAULT_MODEL", "gpt-4o-mini"),
-        help="Provider-specific model id",
+        default=None,
+        help=(
+            "Provider-specific model id (default: AKANDE_MODEL, "
+            "then OPENAI_DEFAULT_MODEL, then the provider's own "
+            "default)"
+        ),
     )
     p.add_argument(
         "--limit",
@@ -95,7 +99,7 @@ def iter_prompts(
 def score_prompt(
     record: dict[str, Any],
     provider: Any,
-    model: str,
+    model: str | None,
 ) -> dict[str, Any]:
     """Score a single prompt.
 
@@ -200,15 +204,17 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
+    from akande.config import configured_model, effective_model
     from akande.providers import get_provider
 
     provider = get_provider(ns.provider)
+    model = ns.model or configured_model()
     rows: list[dict[str, Any]] = []
     for record in iter_prompts(prompts_path, limit=ns.limit):
-        rows.append(score_prompt(record, provider, ns.model))
+        rows.append(score_prompt(record, provider, model))
     payload = {
         "provider": ns.provider,
-        "model": ns.model,
+        "model": model or effective_model(provider),
         "prompt_count": len(rows),
         "summary": aggregate(rows),
         "rows": rows,

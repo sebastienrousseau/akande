@@ -62,66 +62,66 @@ func allCommands() []Command {
 			Handler:     cmdVersion,
 		},
 		{
-			Name:        "status",
+			Name: "status",
 			Description: "Show provider, model, server, " +
 				"and live counters.",
 			Handler: cmdStatus,
 		},
 		{
-			Name:        "model",
-			Args:        "[name]",
+			Name: "model",
+			Args: "[name]",
 			Description: "Show or switch the model for new " +
 				"turns.  No restart required.",
 			Handler: cmdModel,
 		},
 		{
-			Name:        "provider",
-			Args:        "[name]",
+			Name: "provider",
+			Args: "[name]",
 			Description: "Show the active provider " +
 				"(read-only — switching needs a server " +
 				"restart with LLM_PROVIDER set).",
 			Handler: cmdProvider,
 		},
 		{
-			Name:        "server",
+			Name: "server",
 			Description: "Show the akande server URL and " +
 				"liveness.",
 			Handler: cmdServer,
 		},
 		{
-			Name:        "new",
-			Aliases:     []string{"reset"},
+			Name:    "new",
+			Aliases: []string{"reset"},
 			Description: "Start a new conversation (drop the " +
 				"current conversation_id).",
 			Handler: cmdNew,
 		},
 		{
-			Name:        "cancel",
-			Aliases:     []string{"stop"},
+			Name:    "cancel",
+			Aliases: []string{"stop"},
 			Description: "Cancel the in-flight stream " +
 				"(same as Esc).",
 			Handler: cmdCancel,
 		},
 		{
-			Name:        "tokens",
+			Name: "tokens",
 			Description: "Show the cumulative token / latency " +
 				"counters for this session.",
 			Handler: cmdTokens,
 		},
 		{
-			Name:        "skills",
+			Name: "skills",
 			Description: "List skills registered on the " +
 				"akande server.",
 			Handler: cmdSkills,
 		},
 		{
-			Name:        "profile",
+			Name: "profile",
 			Description: "Show the active AKANDE_PROFILE " +
 				"(local / eu / strict / internal).",
 			Handler: cmdProfile,
 		},
 		{
-			Name:        "mode",
+			Name: "mode",
 			Description: "Show the active AKANDE_MODE " +
 				"(online / offline).",
 			Handler: cmdMode,
@@ -129,10 +129,10 @@ func allCommands() []Command {
 		{
 			Name:        "config",
 			Description: "Dump the resolved runtime config.",
-			Handler: cmdConfig,
+			Handler:     cmdConfig,
 		},
 		{
-			Name:        "log",
+			Name: "log",
 			Description: "Print the path of the server log " +
 				"file.",
 			Handler: cmdLog,
@@ -403,13 +403,13 @@ func cmdConfig(m model, _ []string) (
 	[]string, tea.Cmd, model,
 ) {
 	cfg := map[string]string{
-		"server_url":  m.cfg.ServerURL,
-		"python_bin":  m.cfg.PythonBin,
-		"provider":    m.cfg.Provider,
-		"model":       m.cfg.Model,
-		"log_file":    fallback(m.cfg.LogFile, "—"),
-		"COLORTERM":   os.Getenv("COLORTERM"),
-		"TERM":        os.Getenv("TERM"),
+		"server_url": m.cfg.ServerURL,
+		"python_bin": m.cfg.PythonBin,
+		"provider":   m.cfg.Provider,
+		"model":      m.cfg.Model,
+		"log_file":   fallback(m.cfg.LogFile, "—"),
+		"COLORTERM":  os.Getenv("COLORTERM"),
+		"TERM":       os.Getenv("TERM"),
 	}
 	b, _ := json.MarshalIndent(cfg, "", "  ")
 	return []string{m.theme.renderNote("config",

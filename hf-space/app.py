@@ -40,7 +40,7 @@ SUBTITLE = (
 def _maybe_stub_briefing(question: str) -> str:
     """Return a real briefing if a provider key is set, else stub."""
     try:
-        from akande.config import OPENAI_DEFAULT_MODEL
+        from akande.config import configured_model
         from akande.providers import get_provider
         from akande.services import SYSTEM_PROMPT
 
@@ -48,7 +48,7 @@ def _maybe_stub_briefing(question: str) -> str:
         response = provider.generate_response_sync(
             question,
             SYSTEM_PROMPT,
-            OPENAI_DEFAULT_MODEL or "gpt-4o-mini",
+            configured_model(),
             None,
         )
         return str(response.choices[0].message.content or "")

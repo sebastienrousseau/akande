@@ -54,14 +54,14 @@ class AntigravityCliProvider(LLMProvider):
         self._cli_path = cli_path
         # Gemini 2.5 Pro is the public Antigravity default at
         # release.  Caller can override via the `model` argument
-        # or by setting OPENAI_DEFAULT_MODEL.
+        # or by setting AKANDE_MODEL (or OPENAI_DEFAULT_MODEL).
         self._default_model = "gemini-2.5-pro"
 
     def _run(
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
     ) -> str:
         from akande.config import API_CALL_TIMEOUT
 
@@ -131,7 +131,7 @@ class AntigravityCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> ProviderResponse:
         text = self._run(user_prompt, system_prompt, model)
@@ -141,7 +141,7 @@ class AntigravityCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> ProviderResponse:
         loop = asyncio.get_running_loop()
@@ -158,7 +158,7 @@ class AntigravityCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> AsyncIterator[str]:
         """Yield the response as one chunk."""

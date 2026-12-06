@@ -31,6 +31,32 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 # Gets the name of default OpenAI model to use from the environment variables
 OPENAI_DEFAULT_MODEL = os.getenv("OPENAI_DEFAULT_MODEL")
 
+# Provider-neutral model override.  Takes precedence over
+# OPENAI_DEFAULT_MODEL, which is kept as a fallback for existing setups.
+AKANDE_MODEL = os.getenv("AKANDE_MODEL")
+
+
+def configured_model() -> str | None:
+    """Return the model the operator configured, or None.
+
+    None means "no model configured": callers pass it through so the
+    active provider falls back to its own default model.
+    """
+    return AKANDE_MODEL or OPENAI_DEFAULT_MODEL or None
+
+
+def effective_model(provider: object) -> str:
+    """Return the model requests to ``provider`` go to.
+
+    The configured model when one is set, else the provider's own
+    default, else "" when neither is known.
+    """
+    default = getattr(provider, "_default_model", "")
+    if not isinstance(default, str):
+        default = ""
+    return configured_model() or default
+
+
 # LLM provider to use (default: "openai"). See akande/providers/ for options.
 # Available: openai, anthropic, google, ollama, azure_openai, mistral,
 #            cohere, huggingface, groq, lmstudio

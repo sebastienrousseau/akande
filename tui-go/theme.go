@@ -317,7 +317,7 @@ func (t Theme) renderNote(label, content string) string {
 
 // renderSuggestions draws the inline autocomplete popup that
 // appears above the composer when the user starts typing a slash
-// command.  ``selected`` is the highlighted index — Up / Down
+// command.  “selected“ is the highlighted index — Up / Down
 // nav, Tab accepts, Esc dismisses, Enter sends.
 func (t Theme) renderSuggestions(
 	cmds []Command, selected int, width int,

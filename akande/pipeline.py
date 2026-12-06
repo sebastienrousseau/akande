@@ -103,7 +103,7 @@ def respond_to_audio(
 
 def _default_briefing_fn(transcript: str) -> str:
     """Call the configured LLM provider for a briefing."""
-    from akande.config import OPENAI_DEFAULT_MODEL
+    from akande.config import configured_model
     from akande.providers import get_provider
     from akande.services import SYSTEM_PROMPT
 
@@ -113,7 +113,7 @@ def _default_briefing_fn(transcript: str) -> str:
     response = provider.generate_response_sync(
         transcript,
         SYSTEM_PROMPT,
-        OPENAI_DEFAULT_MODEL or "gpt-4o-mini",
+        configured_model(),
         None,
     )
     try:

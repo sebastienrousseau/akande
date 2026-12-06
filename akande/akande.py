@@ -30,7 +30,11 @@ from pydub import AudioSegment
 from pydub.playback import play as pydub_play
 
 from .cache import SQLiteCache
-from .config import LLM_PROVIDER, OPENAI_DEFAULT_MODEL
+from .config import (
+    LLM_PROVIDER,
+    configured_model,
+    effective_model,
+)
 from .exceptions import LLMError
 from .providers.base import LLMProvider
 from .services import SYSTEM_PROMPT, OpenAIService
@@ -417,10 +421,18 @@ class Akande:
             )
         return result  # pragma: no cover
 
+    def model_label(self) -> str:
+        """Return the model requests go to, for display.
+
+        The configured model when one is set, else the active
+        provider's own default.
+        """
+        return effective_model(self.openai_service) or "default"
+
     def _print_banner(self) -> None:
         """Print the application banner with provider info."""
         provider = LLM_PROVIDER or "openai"
-        model = OPENAI_DEFAULT_MODEL or "default"
+        model = self.model_label()
         print(CLEAR_SCREEN, end="", flush=True)
         print(
             f"{Colors.CYAN_BACKGROUND}"
@@ -672,7 +684,7 @@ class Akande:
                 response = await self.openai_service.generate_response(
                     prompt,
                     SYSTEM_PROMPT,
-                    OPENAI_DEFAULT_MODEL or "gpt-4o-mini",
+                    configured_model(),
                     {},
                 )
                 latency = (time.time() - start) * 1000
@@ -773,7 +785,7 @@ class Akande:
             stream = self.openai_service.generate_stream(  # type: ignore[union-attr]
                 prompt,
                 SYSTEM_PROMPT,
-                OPENAI_DEFAULT_MODEL or "gpt-4o-mini",
+                configured_model(),
                 None,
             )
             async for delta in stream:

@@ -63,14 +63,15 @@ class ClaudeCliProvider(LLMProvider):
         self._cli_path = cli_path
         # Sonnet is Claude Code's own default; matches the README
         # provider table.  Caller can override via the `model`
-        # argument or by setting OPENAI_DEFAULT_MODEL.
+        # argument or by setting AKANDE_MODEL (or
+        # OPENAI_DEFAULT_MODEL).
         self._default_model = "sonnet"
 
     def _run(
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
     ) -> str:
         from akande.config import API_CALL_TIMEOUT
 
@@ -138,7 +139,7 @@ class ClaudeCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> ProviderResponse:
         text = self._run(user_prompt, system_prompt, model)
@@ -148,7 +149,7 @@ class ClaudeCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> ProviderResponse:
         loop = asyncio.get_running_loop()
@@ -165,7 +166,7 @@ class ClaudeCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> AsyncIterator[str]:
         """Stream text deltas from the local Claude Code CLI.
@@ -185,7 +186,7 @@ class ClaudeCliProvider(LLMProvider):
     async def generate_stream_messages(
         self,
         messages: list[dict[str, str]],
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> AsyncIterator[str]:
         """Multi-turn streaming entry-point used by the server.
@@ -235,7 +236,7 @@ class ClaudeCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
     ) -> AsyncIterator[str]:
         import json as _json
 
