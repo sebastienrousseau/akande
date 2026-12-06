@@ -42,16 +42,56 @@ tests/
   test_watermark.py     AudioSeal watermarking unit and integration tests
 ```
 
-## Release Automation Secret (`RELEASE_PLEASE_TOKEN`)
+## Releasing
 
-`.github/workflows/release-please.yml` uses `secrets.RELEASE_PLEASE_TOKEN`
-(falling back to `GITHUB_TOKEN` in forks) so that `release-please` pull
-requests trigger `pull_request` CI checks and published GitHub releases
-trigger `.github/workflows/publish.yml` automatically. Create a
-fine-grained Personal Access Token scoped only to
-`sebastienrousseau/akande` with **Contents: Read and write** and **Pull
-requests: Read and write**, then register it with:
+`release-please` (`.github/workflows/release-please.yml`) keeps the
+release PR `chore(main): release <ver>` up to date: version bump,
+`CHANGELOG.md`, `.release-please-manifest.json`. It does not tag or
+publish: `release-please-config.json` sets `"skip-github-release": true`,
+because its tags are lightweight and unsigned, and a release it creates
+with `GITHUB_TOKEN` does not trigger `.github/workflows/publish.yml`.
 
-```bash
-gh secret set RELEASE_PLEASE_TOKEN --repo sebastienrousseau/akande
-```
+After the maintainer merges the release PR, `scripts/release.sh` does
+the rest from the maintainer's machine:
+
+1. Write the Highlights, 2 to 4 bullets of the form
+   `* **Headline**: one or two plain sentences.`, no heading, to
+   `/tmp/akande/highlights-v<ver>.md` (or pass `--highlights FILE`).
+2. Check the gates without changing anything:
+
+   ```bash
+   zsh scripts/release.sh --preflight
+   ```
+
+   It requires that main's HEAD is the merge of the release PR, with 0
+   open Dependabot alerts, 0 open issues, every check on that commit
+   green, and the Highlights file present.
+3. Release:
+
+   ```bash
+   zsh scripts/release.sh
+   ```
+
+   It creates the signed annotated tag `v<ver>` (message
+   `akande v<ver>`, signed with `~/.ssh/id_ed25519`, override with
+   `AKANDE_SIGNING_KEY`), verifies it with `git verify-tag`, and pushes
+   it. It then creates the GitHub release `akande <ver>` with the
+   maintainer's `gh` login, which triggers `publish.yml` (PyPI Trusted
+   Publishing). It waits for that run, checks the wheel and sdist
+   against PyPI's SHA-256, attaches them, completes the notes
+   (Highlights, What's Changed, Checksums, Full Changelog), and audits
+   the live release.
+4. Finally it moves the release PR from `autorelease: pending` to
+   `autorelease: tagged`. Until that label changes, `release-please`
+   refuses to open the next release PR ("There are untagged, merged
+   release PRs outstanding - aborting"); it opens it on the next push
+   to main.
+
+Each step checks what already exists, so a failed run can be rerun and
+resumes where it stopped.
+
+Tagging and publishing no longer depend on a `RELEASE_PLEASE_TOKEN`
+secret. Without one, `release-please` pushes the release PR with
+`GITHUB_TOKEN`, so CI does not run on that PR; it runs on the merge
+commit on main, and `scripts/release.sh` refuses to tag until those
+checks are green.

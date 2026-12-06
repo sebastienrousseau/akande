@@ -15,13 +15,13 @@ jobs:
     steps:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
-          # Use a PAT so the tag push + release-create events are
-          # attributed to a user identity, not the default
-          # GITHUB_TOKEN.  GitHub deliberately suppresses workflow
-          # triggers from GITHUB_TOKEN to prevent loops, which is
-          # why publish.yml needed manual `gh workflow run` in
-          # v0.0.6.  Falls back to GITHUB_TOKEN when the secret
-          # is absent so the workflow still runs in forks.
+          # release-please only maintains the release PR
+          # ("skip-github-release" in release-please-config.json).
+          # scripts/release.sh creates the signed tag and the GitHub
+          # release from the maintainer's machine, which triggers
+          # publish.yml.  RELEASE_PLEASE_TOKEN is optional: a PAT
+          # makes CI run on the release PR; with GITHUB_TOKEN, CI
+          # runs only on the merge commit on main.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json

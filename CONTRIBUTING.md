@@ -123,14 +123,12 @@ authoritative scope.
 ## Release process
 
 Maintainer-only. Releases progress strictly along `0.0.x` in `0.0.1`
-increments via `feat/v<next-version>` pull requests into `main`
-followed by `release-please` (`.github/workflows/release-please.yml`)
-and OIDC PyPI Trusted Publishing (`.github/workflows/publish.yml`).
-Configure a fine-grained repository secret `RELEASE_PLEASE_TOKEN`
-(`Contents: Read and write`, `Pull requests: Read and write` on
-`sebastienrousseau/akande`) so `release-please` PRs and `publish.yml`
-trigger downstream workflows automatically without `GITHUB_TOKEN`
-suppression.
+increments via `feat/v<next-version>` pull requests into `main`.
+`release-please` (`.github/workflows/release-please.yml`) maintains the
+release PR; once it merges, the maintainer runs `scripts/release.sh`,
+which creates the signed annotated tag and the GitHub release, and so
+triggers OIDC PyPI Trusted Publishing (`.github/workflows/publish.yml`).
+See [DEVELOPMENT.md](DEVELOPMENT.md#releasing).
 
 ## Licence
 
