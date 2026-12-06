@@ -42,8 +42,9 @@ from akande.config import (
     AKANDE_API_KEY,
     LLM_PROVIDER,
     OPENAI_API_KEY,
-    OPENAI_DEFAULT_MODEL,
     REDIS_URL,
+    configured_model,
+    effective_model,
 )
 from akande.conversation import ConversationStore
 from akande.disclosure import (
@@ -600,7 +601,8 @@ class AkandeServer:
         )
 
         provider_name = self._provider_name_for_log()
-        model_id = OPENAI_DEFAULT_MODEL or "gpt-4o-mini"
+        model_id = configured_model()
+        model_label = effective_model(self.openai_service)
 
         # Optional tool-calling phase.  When AKANDE_TOOLS=1 the
         # provider is given the registered tool definitions and
@@ -629,7 +631,7 @@ class AkandeServer:
             with telemetry.span(
                 "llm.stream",
                 provider=provider_name,
-                model=model_id,
+                model=model_label,
                 conversation_id=conv_id,
                 history_turns=len(history_messages),
                 memory_hits=len(memory_hits),
@@ -658,7 +660,7 @@ class AkandeServer:
                     "assistant",
                     final,
                     provider=self._provider_name_for_log(),
-                    model=OPENAI_DEFAULT_MODEL,
+                    model=model_label or None,
                 )
             latency = (time.time() - start_time) * 1000
             self._metrics.record("stream", latency)
@@ -708,7 +710,7 @@ class AkandeServer:
     def _run_tools(  # pragma: no cover - opt-in
         self,
         messages: list,
-        model_id: str,
+        model_id: str | None,
     ) -> ToolCallingResult:
         """Run the tool-calling loop with the default tool registry."""
         registry = default_registry()
@@ -789,7 +791,7 @@ class AkandeServer:
                 self.openai_service.generate_response_sync(
                     wrapped_question,
                     SYSTEM_PROMPT,
-                    OPENAI_DEFAULT_MODEL,
+                    configured_model(),
                     None,
                 )
             )
@@ -952,7 +954,7 @@ class AkandeServer:
                     self.openai_service.generate_response_sync(
                         wrapped_question,
                         SYSTEM_PROMPT,
-                        OPENAI_DEFAULT_MODEL,
+                        configured_model(),
                         None,
                     )
                 )

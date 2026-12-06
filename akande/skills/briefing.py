@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 
-from akande.config import OPENAI_DEFAULT_MODEL
+from akande.config import configured_model, effective_model
 from akande.providers import get_provider
 from akande.services import SYSTEM_PROMPT
 
@@ -51,7 +51,7 @@ class BriefingSkill(Skill):
         response = provider.generate_response_sync(
             question,
             SYSTEM_PROMPT,
-            OPENAI_DEFAULT_MODEL or "gpt-4o-mini",
+            configured_model(),
             None,
         )
         try:
@@ -64,6 +64,6 @@ class BriefingSkill(Skill):
                 "provider": getattr(
                     provider, "provider_name", "unknown"
                 ),
-                "model": (OPENAI_DEFAULT_MODEL or "gpt-4o-mini"),
+                "model": effective_model(provider),
             },
         )

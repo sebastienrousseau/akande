@@ -55,7 +55,7 @@ class HuggingFaceProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> ProviderResponse:
         if not params:
@@ -83,7 +83,7 @@ class HuggingFaceProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> Any:
         logging.info(
@@ -141,7 +141,7 @@ class HuggingFaceProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> Any:
         logging.info(

@@ -104,7 +104,7 @@ def _fake_tts(text: str) -> bytes:
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
     if args.real:
-        from akande.config import OPENAI_DEFAULT_MODEL
+        from akande.config import configured_model
         from akande.providers import get_provider
         from akande.services import SYSTEM_PROMPT
         from akande.stt import get_stt_backend
@@ -125,7 +125,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
             r = provider.generate_response_sync(
                 prompt,
                 SYSTEM_PROMPT,
-                OPENAI_DEFAULT_MODEL or "gpt-4o-mini",
+                configured_model(),
                 None,
             )
             return str(r.choices[0].message.content or "")

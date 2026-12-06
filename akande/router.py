@@ -30,14 +30,11 @@ def route() -> tuple[str, str]:
 
 
 def _passthrough() -> tuple[str, str]:
-    from akande.config import (
-        LLM_PROVIDER,
-        OPENAI_DEFAULT_MODEL,
-    )
+    from akande.config import LLM_PROVIDER, configured_model
 
     provider = (LLM_PROVIDER or "openai").strip().lower()
     # Empty model means "let the provider pick its default".
-    return provider, OPENAI_DEFAULT_MODEL or ""
+    return provider, configured_model() or ""
 
 
 def _cost_optimised() -> tuple[str, str]:

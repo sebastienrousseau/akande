@@ -70,7 +70,7 @@ class ClaudeCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
     ) -> str:
         from akande.config import API_CALL_TIMEOUT
 
@@ -138,7 +138,7 @@ class ClaudeCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> ProviderResponse:
         text = self._run(user_prompt, system_prompt, model)
@@ -148,7 +148,7 @@ class ClaudeCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> ProviderResponse:
         loop = asyncio.get_running_loop()
@@ -165,7 +165,7 @@ class ClaudeCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> AsyncIterator[str]:
         """Stream text deltas from the local Claude Code CLI.
@@ -185,7 +185,7 @@ class ClaudeCliProvider(LLMProvider):
     async def generate_stream_messages(
         self,
         messages: list[dict[str, str]],
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> AsyncIterator[str]:
         """Multi-turn streaming entry-point used by the server.
@@ -235,7 +235,7 @@ class ClaudeCliProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
     ) -> AsyncIterator[str]:
         import json as _json
 

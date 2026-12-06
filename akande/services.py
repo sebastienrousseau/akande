@@ -24,7 +24,7 @@ import openai
 from .config import (
     API_CALL_TIMEOUT,
     OPENAI_API_KEY,
-    OPENAI_DEFAULT_MODEL,
+    configured_model,
 )
 
 SYSTEM_PROMPT = """
@@ -79,7 +79,7 @@ class OpenAIService(ABC):
         self,
         prompt: str,
         system_prompt: str = "",
-        model: str = "",
+        model: str | None = None,
         params: dict[str, Any] | None = None,
     ) -> Any:
         pass
@@ -92,6 +92,8 @@ class OpenAIImpl(OpenAIService):
     akande.providers.openai_provider.OpenAIProvider internally.
     """
 
+    _default_model = "gpt-4o-mini"
+
     def __init__(self):
         self.client = openai.OpenAI(
             api_key=OPENAI_API_KEY,
@@ -102,12 +104,12 @@ class OpenAIImpl(OpenAIService):
         self,
         user_prompt: str,
         system_prompt: str = "",
-        model: str = "",
+        model: str | None = None,
         params: dict[str, Any] | None = None,
     ) -> Any:
         if not params:
             params = {}
-        model = model or OPENAI_DEFAULT_MODEL or "gpt-4o-mini"
+        model = model or configured_model() or self._default_model
         system_prompt = system_prompt or SYSTEM_PROMPT
 
         logging.info(
@@ -154,12 +156,12 @@ class OpenAIImpl(OpenAIService):
         self,
         user_prompt: str,
         system_prompt: str = "",
-        model: str = "",
+        model: str | None = None,
         params: dict[str, Any] | None = None,
     ) -> Any:
         if not params:
             params = {}
-        model = model or OPENAI_DEFAULT_MODEL or "gpt-4o-mini"
+        model = model or configured_model() or self._default_model
         system_prompt = system_prompt or SYSTEM_PROMPT
 
         logging.info(

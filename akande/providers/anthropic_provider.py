@@ -61,7 +61,7 @@ class AnthropicProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> ProviderResponse:
         if not params:
@@ -87,7 +87,7 @@ class AnthropicProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> Any:
         logging.info(
@@ -145,7 +145,7 @@ class AnthropicProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> AsyncIterator[str]:
         """Native streaming for Anthropic's ``messages.stream`` API.
@@ -242,7 +242,7 @@ class AnthropicProvider(LLMProvider):
     async def generate_stream_messages(
         self,
         messages: list[dict[str, str]],
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> AsyncIterator[str]:
         """Native multi-turn streaming for Anthropic.
@@ -352,7 +352,7 @@ class AnthropicProvider(LLMProvider):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> Any:
         logging.info(

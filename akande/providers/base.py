@@ -43,7 +43,7 @@ class LLMProvider(ABC):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> Any:
         """Generate a response asynchronously.
@@ -54,7 +54,7 @@ class LLMProvider(ABC):
             The user's input prompt.
         system_prompt : str
             The system prompt for context.
-        model : str
+        model : str or None
             The model identifier.
         params : dict, optional
             Additional provider-specific parameters.
@@ -71,7 +71,7 @@ class LLMProvider(ABC):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> Any:
         """Generate a response synchronously.
@@ -82,7 +82,7 @@ class LLMProvider(ABC):
             The user's input prompt.
         system_prompt : str
             The system prompt for context.
-        model : str
+        model : str or None
             The model identifier.
         params : dict, optional
             Additional provider-specific parameters.
@@ -98,7 +98,7 @@ class LLMProvider(ABC):
         self,
         user_prompt: str,
         system_prompt: str,
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> AsyncIterator[str]:
         """Yield response content as a stream of text deltas.
@@ -130,7 +130,7 @@ class LLMProvider(ABC):
     async def generate_stream_messages(
         self,
         messages: list[dict[str, str]],
-        model: str,
+        model: str | None,
         params: dict[str, Any] | None = None,
     ) -> AsyncIterator[str]:
         """Stream a completion for a full chat-style message list.

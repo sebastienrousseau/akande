@@ -38,7 +38,7 @@ from textual.widgets import (
     Static,
 )
 
-from .config import LLM_PROVIDER, OPENAI_DEFAULT_MODEL
+from .config import LLM_PROVIDER
 from .exceptions import LLMError
 from .utils import (
     generate_csv,
@@ -585,7 +585,7 @@ class AkandeApp(App):
         self,
     ) -> ComposeResult:  # pragma: no cover - mounted Textual
         provider = LLM_PROVIDER or "openai"
-        model = OPENAI_DEFAULT_MODEL or "default"
+        model = self.akande.model_label()
         yield Header(show_clock=True)
         with Vertical(id="main"):
             yield Static(
@@ -676,7 +676,7 @@ class AkandeApp(App):
 
     def on_mount(self) -> None:  # pragma: no cover - mounted Textual
         provider = LLM_PROVIDER or "openai"
-        model = OPENAI_DEFAULT_MODEL or "default"
+        model = self.akande.model_label()
         self.sub_title = f"{provider} · {model}"
         self.query_one("#chat", VerticalScroll).display = False
         self._total_tokens = 0
