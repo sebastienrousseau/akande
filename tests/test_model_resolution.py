@@ -142,3 +142,15 @@ def test_openai_default_matches_previous_caller_fallback():
         patch.object(config, "OPENAI_API_KEY", "sk-test"),
     ):
         assert OpenAIProvider()._default_model == "gpt-4o-mini"
+
+
+def test_anthropic_default_is_current():
+    from akande.providers.anthropic_provider import (
+        AnthropicProvider,
+    )
+
+    with (
+        patch.dict("os.environ", {"ANTHROPIC_API_KEY": "k"}),
+        patch("anthropic.Anthropic"),
+    ):
+        assert AnthropicProvider()._default_model == "claude-haiku-5-5"

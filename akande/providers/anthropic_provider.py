@@ -55,7 +55,7 @@ class AnthropicProvider(LLMProvider):
             api_key=api_key,
             timeout=API_CALL_TIMEOUT,
         )
-        self._default_model = "claude-3-haiku-20240307"
+        self._default_model = "claude-haiku-5-5"
 
     def _call(
         self,
