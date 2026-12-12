@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.0.15](https://github.com/sebastienrousseau/akande/compare/v0.0.14...v0.0.15) (2026-12-12)
+
+
+### Features
+
+* sign release tags with scripts/release.sh ([ef7af3d](https://github.com/sebastienrousseau/akande/commit/ef7af3dc12586a2a3b95ef7aec722510ad24ec57))
+* sign release tags with scripts/release.sh ([84a86ba](https://github.com/sebastienrousseau/akande/commit/84a86ba28beb86b70dd50c60ed43ee610d8e7a11))
+
+
+### Bug Fixes
+
+* per-provider default models and AKANDE_MODEL ([c62d18b](https://github.com/sebastienrousseau/akande/commit/c62d18be13b658b91dfb512215c2bf04721d53a0))
+
+
+### Documentation
+
+* **ci:** describe release-please's narrower role ([010b146](https://github.com/sebastienrousseau/akande/commit/010b1463d8b08b66935156143d9c4880d4f2b45c))
+* describe the signed release flow ([2781829](https://github.com/sebastienrousseau/akande/commit/27818299c6e52f6229ac7a17219ea67e50ef724b))
+
 ## [0.0.14](https://github.com/sebastienrousseau/akande/compare/v0.0.13...v0.0.14) (2026-12-06)
 
 
