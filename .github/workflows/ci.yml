@@ -15,7 +15,7 @@ permissions: read-all
 jobs:
   ci:
     name: Python CI
-    uses: sebastienrousseau/pipelines/.github/workflows/python-ci.yml@3f9978aba68e59da1bd5a58d12fbaf142679fe5f # main
+    uses: sebastienrousseau/pipelines/.github/workflows/python-ci.yml@b73a5af562ddcf95b021cbafd22a583a78dde4a4 # main
     with:
       # `python-version` drives the lint + mypy step (single pin).
       # `python-versions` drives the test matrix: the full
