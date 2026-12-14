@@ -741,9 +741,9 @@ fsspec==2026.9.0 \
     --hash=sha256:0f08147951c8cb31d844c3547d631053b127863b60be04cf06e121333ee0e2fe \
     --hash=sha256:8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f
     # via huggingface-hub
-google-auth==2.63.3 \
-    --hash=sha256:20de3285321a509e1497a5bc7e75f35f0bce0fe47f751345b1d2a929d79ea6f0 \
-    --hash=sha256:88963208be0f9c55f54dd7901cbad9c99665be28ef8876a943a8fbaa4e540a4c
+google-auth==2.63.5 \
+    --hash=sha256:bfe8f0e09f8e58e8e4c84cb05852a6ec7cfc41f843700b5ff79f3fd77e06914f \
+    --hash=sha256:f3f9ca7647419e331d8e3683f4347afc0ef55e7d1f7e7d350de3291fa8dfaf42
     # via google-genai
 google-genai==3.7.0 \
     --hash=sha256:8f445472589610ee47dbb59f8dc27b43a5dcb14940053f3d393662c8f2d0ea09 \
