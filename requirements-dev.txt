@@ -10,9 +10,9 @@ annotated-types==0.8.0 \
     --hash=sha256:13b2beaad985e05e2d6407ee4c4f35590b11f8d693a258a561055cac8f64cab7 \
     --hash=sha256:f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0
     # via pydantic
-anthropic==2.17.0 \
-    --hash=sha256:0fdabdad0430b23d10329ffbc6f1704bdef5c98e262898ecd210161623b0668a \
-    --hash=sha256:1be6bc44c4eca7e439432737e4af5c7a2d4935c5ebbf7b24cb75560c238a5934
+anthropic==2.20.0 \
+    --hash=sha256:0aeaf59a2136432f2eb56cb99c4567c0e3fb1f844f6a6809fa4b49ab562f88f9 \
+    --hash=sha256:ccea8215a31c3bf5d81eb583c68a4017e1508cb605d2462f65a5cc41ea2d0281
     # via akande (pyproject.toml)
 anyio==4.16.0 \
     --hash=sha256:59bb03251907983d1603d27c3087ddb1e93299ea2163adcdba37899a4fb12ffb \
@@ -745,9 +745,9 @@ google-auth==2.63.3 \
     --hash=sha256:20de3285321a509e1497a5bc7e75f35f0bce0fe47f751345b1d2a929d79ea6f0 \
     --hash=sha256:88963208be0f9c55f54dd7901cbad9c99665be28ef8876a943a8fbaa4e540a4c
     # via google-genai
-google-genai==3.7.0 \
-    --hash=sha256:8f445472589610ee47dbb59f8dc27b43a5dcb14940053f3d393662c8f2d0ea09 \
-    --hash=sha256:a376900506b6482b25ef9c30b83106c3bdb89bdeaea27f580af635b310df4319
+google-genai==3.9.0 \
+    --hash=sha256:959cf5e51d1efd1546d689b764a59a01149ce64264bbfc08289de05035e48b44 \
+    --hash=sha256:d5366ff26f7849b3c3eaa65b3f2bc9ae8c0c81fee23ed4c1d1dc9e3e5cb9fae9
     # via akande (pyproject.toml)
 groq==1.7.0 \
     --hash=sha256:cb1518f823423d4e52445859eb7d2918a927794cec12f8d5e50d9161e3690fc8 \
