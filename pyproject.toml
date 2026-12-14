@@ -39,7 +39,7 @@ dependencies = [
     "cherrypy>=18.8.0",
     "pydub>=0.25.1",
     "textual>=0.80,<8",
-    "cryptography>=48.0.1,<51",
+    "cryptography>=48.0.1,<52",
     # Transitive floors: reportlab pulls in pillow (CVE-2026-96636 and 41 more
     # advisories in 12.x, fixed in 13.0.0, which needs Python 3.11), and the
     # HTTP stack pulls in certifi (PYSEC-2026-4320, fixed in 2026.10.19).
