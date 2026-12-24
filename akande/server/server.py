@@ -1119,83 +1119,52 @@ class AkandeServer:
         )
         return file_path.read_bytes()
 
-    def _build_pdf_export(  # pragma: no cover - reportlab integration
+    def _build_pdf_export(
         self,
         clean: list,
         title: str,
         directory_path,
     ) -> bytes:
-        """Render the conversation list as a PDF and return bytes.
-
-        Factored out of ``export_conversation`` so the route's
-        validation paths can be tested without pulling reportlab
-        into the unit-test loop.
-        """
-        from xml.sax.saxutils import escape as xml_escape
-
-        from reportlab.lib.enums import TA_LEFT, TA_RIGHT
-        from reportlab.lib.pagesizes import letter
-        from reportlab.lib.styles import (
-            ParagraphStyle,
-            getSampleStyleSheet,
-        )
-        from reportlab.platypus import (
-            Paragraph,
-            SimpleDocTemplate,
-            Spacer,
-        )
+        """Render the conversation list as a PDF and return bytes."""
+        from akande._pdf import PdfBlock, write_simple_pdf
 
         filename = get_output_filename(".pdf")
         file_path = directory_path / filename
-        doc = SimpleDocTemplate(str(file_path), pagesize=letter)
-        styles = getSampleStyleSheet()
-        title_style = ParagraphStyle(
-            "ConvTitle",
-            parent=styles["Heading1"],
-            fontSize=16,
-            spaceAfter=12,
-        )
-        user_style = ParagraphStyle(
-            "UserMsg",
-            parent=styles["Normal"],
-            fontSize=10,
-            textColor="#0056d6",
-            alignment=TA_RIGHT,
-            spaceAfter=4,
-        )
-        asst_style = ParagraphStyle(
-            "AsstMsg",
-            parent=styles["Normal"],
-            fontSize=10,
-            alignment=TA_LEFT,
-            spaceAfter=4,
-        )
-        ts_style = ParagraphStyle(
-            "Timestamp",
-            parent=styles["Normal"],
-            fontSize=7,
-            textColor="#8e8e93",
-            spaceAfter=8,
-        )
-        flowables = [
-            Paragraph(xml_escape(title), title_style),
-            Spacer(1, 12),
+        blocks: list[PdfBlock] = [
+            PdfBlock(
+                text=title,
+                bold=True,
+                font_size=16.0,
+                leading=18.0,
+                space_after=16.0,
+            )
         ]
+        user_rgb = (0.0, 0.337, 0.839)
+        ts_rgb = (0.557, 0.557, 0.576)
         for m in clean:
             role = m["role"]
-            content = xml_escape(m["content"])
-            ts = xml_escape(m["timestamp"])
-            style = user_style if role == "user" else asst_style
             label = "You" if role == "user" else "Akande"
-            flowables.append(
-                Paragraph(
-                    f"<b>{label}:</b> {content}",
-                    style,
+            blocks.append(
+                PdfBlock(
+                    text=f"{label}: {m['content']}",
+                    font_size=10.0,
+                    leading=12.0,
+                    space_after=4.0,
+                    align="right" if role == "user" else "left",
+                    rgb=user_rgb if role == "user" else (0.0, 0.0, 0.0),
                 )
             )
-            if ts:
-                flowables.append(Paragraph(ts, ts_style))
-        doc.build(flowables)
+            if m["timestamp"]:
+                blocks.append(
+                    PdfBlock(
+                        text=str(m["timestamp"]),
+                        font_size=7.0,
+                        leading=9.0,
+                        space_after=8.0,
+                        rgb=ts_rgb,
+                    )
+                )
+        pdf_bytes = write_simple_pdf(file_path, blocks)
         try:
             os.chmod(str(file_path), 0o600)
         except OSError:  # pragma: no cover - filesystem-specific
@@ -1205,7 +1174,7 @@ class AkandeServer:
         cherrypy.response.headers["Content-Disposition"] = (
             f'attachment; filename="{safe_fn}"'
         )
-        return file_path.read_bytes()
+        return pdf_bytes
 
     @staticmethod
     def _candidate_audio_formats(
