@@ -19,52 +19,10 @@ import logging
 import os
 import re
 from pathlib import Path
-from xml.sax.saxutils import escape as xml_escape
 
-from reportlab.lib.enums import TA_LEFT
-from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.platypus import (
-    Image,
-    Paragraph,
-    SimpleDocTemplate,
-    Spacer,
-)
-
+from akande._pdf import PdfBlock, write_simple_pdf
 from akande.audit import build_manifest, write_sidecar
 from akande.profiles import active_profile
-
-# Module-level cached styles for PDF generation
-_styles = getSampleStyleSheet()
-
-_list_item_style = ParagraphStyle(
-    "listItem",
-    parent=_styles["BodyText"],
-    fontSize=12,
-    leading=14,
-    spaceBefore=0,
-    spaceAfter=6,
-    leftIndent=10,
-    firstLineIndent=-10,
-)
-
-_heading1_style = _styles["Heading1"]
-_heading1_style.fontName = "Helvetica-Bold"
-_heading1_style.fontSize = 14
-_heading1_style.leading = 16
-_heading1_style.alignment = TA_LEFT
-
-_heading2_style = _styles["Heading2"]
-_heading2_style.fontName = "Helvetica-Bold"
-_heading2_style.fontSize = 12
-_heading2_style.leading = 14
-_heading2_style.alignment = TA_LEFT
-
-_paragraph_style = _styles["BodyText"]
-_paragraph_style.fontName = "Helvetica"
-_paragraph_style.fontSize = 12
-_paragraph_style.leading = 14
-_paragraph_style.alignment = TA_LEFT
 
 
 def strip_markdown(text: str) -> str:
@@ -267,43 +225,38 @@ def generate_pdf(
         filename = get_output_filename(".pdf")
         file_path = directory_path / filename
 
-        doc = SimpleDocTemplate(str(file_path), pagesize=letter)
-        flowables = []
-
-        # Optional: Add a logo at the top if the file exists
         logo_path = (
             Path(__file__).resolve().parent.parent / "512x512.png"
         )
-        if logo_path.exists():
-            logo = Image(str(logo_path), width=48, height=48)
-            logo.hAlign = "RIGHT"
-            logo.preserveAspectRatio = True
-            flowables.append(logo)
-            flowables.append(Spacer(1, 12))
-
-        # Escape user input to prevent ReportLab markup injection
-        safe_question = xml_escape(question.title())
-        flowables.append(Paragraph(safe_question, _heading1_style))
-        flowables.append(Spacer(1, 6))
+        blocks: list[PdfBlock] = [
+            PdfBlock(
+                text=question.title(),
+                bold=True,
+                font_size=14.0,
+                leading=16.0,
+                space_after=10.0,
+            )
+        ]
 
         # Process and format the response content
-        paragraphs = response.split("\n")
-        for para in paragraphs:
+        for para in response.split("\n"):
             stripped = para.strip()
             if not stripped:
                 continue
 
-            # Detect markdown heading (## …)
             heading_match = re.match(r"^#{1,6}\s+(.*)", stripped)
             if heading_match:
-                heading_text = xml_escape(heading_match.group(1))
-                flowables.append(
-                    Paragraph(heading_text, _heading2_style)
+                blocks.append(
+                    PdfBlock(
+                        text=strip_markdown(heading_match.group(1)),
+                        bold=True,
+                        font_size=12.0,
+                        leading=14.0,
+                        space_after=6.0,
+                    )
                 )
-                flowables.append(Spacer(1, 6))
                 continue
 
-            # Detect known section keywords as headings
             if stripped.startswith(
                 (
                     "Overview",
@@ -312,43 +265,48 @@ def generate_pdf(
                     "Recommendations",
                 )
             ):
-                safe_para = _markdown_inline_to_reportlab(
-                    xml_escape(stripped)
+                blocks.append(
+                    PdfBlock(
+                        text=strip_markdown(stripped),
+                        bold=True,
+                        font_size=12.0,
+                        leading=14.0,
+                        space_after=6.0,
+                    )
                 )
-                flowables.append(Paragraph(safe_para, _heading2_style))
-                flowables.append(Spacer(1, 6))
                 continue
 
-            # Detect bullet / numbered list items
             if re.match(r"^[-*]\s", stripped):
-                item_text = stripped[2:]
-                safe_item = _markdown_inline_to_reportlab(
-                    xml_escape(item_text)
+                item_text = strip_markdown(stripped[2:])
+                blocks.append(
+                    PdfBlock(
+                        text="- " + item_text,
+                        indent=10.0,
+                        space_after=6.0,
+                    )
                 )
-                flowables.append(
-                    Paragraph("- " + safe_item, _list_item_style)
-                )
-                flowables.append(Spacer(1, 6))
                 continue
 
             if re.match(
                 r"^\d+[.)]\s", stripped
             ):  # pragma: no cover - exercised in integration
-                safe_para = _markdown_inline_to_reportlab(
-                    xml_escape(stripped)
+                blocks.append(
+                    PdfBlock(
+                        text=strip_markdown(stripped),
+                        indent=10.0,
+                        space_after=6.0,
+                    )
                 )
-                flowables.append(Paragraph(safe_para, _list_item_style))
-                flowables.append(Spacer(1, 6))
                 continue
 
-            # Regular paragraph — convert inline markdown
-            safe_para = _markdown_inline_to_reportlab(
-                xml_escape(stripped)
+            blocks.append(
+                PdfBlock(
+                    text=strip_markdown(stripped),
+                    space_after=6.0,
+                )
             )
-            flowables.append(Paragraph(safe_para, _paragraph_style))
-            flowables.append(Spacer(1, 6))
 
-        doc.build(flowables)
+        write_simple_pdf(file_path, blocks, logo_path=logo_path)
         try:
             os.chmod(str(file_path), 0o600)
         except OSError:  # pragma: no cover - filesystem-specific
