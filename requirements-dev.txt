@@ -3739,9 +3739,9 @@ sortedcontainers==2.4.0 \
     # via
     #   cyclonedx-python-lib
     #   hypothesis
-speechrecognition==3.18.0 \
-    --hash=sha256:cc8cf4312c510888199e06f1f354b462404c08cac5c7b5a92f904e60c6e1499a \
-    --hash=sha256:f1c71e145a228848c245816c0b392df7af19a80c62ee8003a85abf063eafdc9c
+speechrecognition==3.19.0 \
+    --hash=sha256:75db9dd65943075cd0489d0e34538e6722233f783aaaa511b425897da87f0ced \
+    --hash=sha256:e1377ebafc94957362c5bde2af286968c02e59959388fc47583a67043c9f32e7
     # via akande (pyproject.toml)
 sse-starlette==4.0.1 \
     --hash=sha256:6541e721b83e15231fff916d9880249e60a857076ef4366e0006b379584074c5 \
