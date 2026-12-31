@@ -3740,9 +3740,9 @@ speechrecognition==3.19.0 \
     --hash=sha256:75db9dd65943075cd0489d0e34538e6722233f783aaaa511b425897da87f0ced \
     --hash=sha256:e1377ebafc94957362c5bde2af286968c02e59959388fc47583a67043c9f32e7
     # via akande (pyproject.toml)
-sse-starlette==4.0.2 \
-    --hash=sha256:525f5965119cfe176966e305a54cd21ffe804df812e8d77263626c4e15859cc5 \
-    --hash=sha256:e35ab25d2e5331e7e3bdb86dff5b962561445e599f0e3877bc63721dd5d8b0d3
+sse-starlette==5.0.0 \
+    --hash=sha256:b661fdea3bca44a2f5e3c0bfdcdab74437ae2562351e65dd14322acbe27608fd \
+    --hash=sha256:de880ef8eb8e4385ef5eac4f45a6a017096635e50a18853d4b14cbf8de205695
     # via mcp
 standard-aifc==3.13.0 ; python_full_version >= '3.13' \
     --hash=sha256:64e249c7cb4b3daf2fdba4e95721f811bde8bdfc43ad9f936589b7bb2fae2e43 \
