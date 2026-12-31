@@ -10,7 +10,8 @@ one of the supported providers.
 Without a command, akande starts a conversation in a full\-screen view.
 This needs a provider: set its key first, see
 .BR ENVIRONMENT .
-A word that is not a command is ignored, and the conversation starts.
+A word that is not a command is an error: akande names the nearest command and
+ends, and no conversation starts.
 .PP
 The commands do one task and end.
 Only \fBserver\fR and \fBmcp serve\fR run until they are stopped.
@@ -28,8 +29,8 @@ The command did its work, or there was nothing to delete.
 .TP
 .B 1
 No key or no provider, a signature that does not verify, a watermark that is not
-found, data that is not deleted because \fB\-\-yes\fR is missing, conversations
-or memories that could not be read or deleted, no server in
+found, data that is not deleted because \fB\-\-yes\fR is missing, conversations,
+files or memories that could not be read or deleted or that name no user, no server in
 .IR ~/.akande/mcp.json ,
 or a step of \fBinstall\-local\fR or \fBserver\fR that failed.
 .TP
@@ -78,10 +79,17 @@ It holds the log, the briefings and
 .IR conversations.db .
 \fBdata\fR reads and deletes the conversations of every such folder below the
 current directory, so run it where akande runs.
-It follows no symbolic link, and leaves the log, the briefings, the audio files
-and the saved answers of
-.I akande_cache.db
-as they are: they name no user.
+It follows no symbolic link.
+\fBdata delete\fR also empties
+.IR akande_cache.db ,
+the saved answers.
+The log, the briefings and the audio files name no user.
+They go with the user \fBdefault\fR when nobody else has a conversation on that
+day; otherwise they stay, and are named, unless \fB\-\-unnamed\fR is given.
+.TP
+.IR ~/.mem0/history.db ", " ~/.mem0/qdrant
+The history and the memories of Mem0, when AKANDE_MEMORY is switched on.
+\fBdata delete\fR takes the memories that it deletes out of both.
 .TP
 .I ~/.akande/mcp.json
 The MCP servers that akande may use.

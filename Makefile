@@ -62,7 +62,7 @@ typecheck:
 
 audit:
 	uv run --extra dev bandit -r akande -ll -q
-	uv run --extra dev pip-audit --skip-editable --ignore-vuln PYSEC-2026-2132
+	uv run --extra dev pip-audit --skip-editable
 
 
 # The manual page is built from the argument parser and man/akande.include.

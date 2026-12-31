@@ -85,13 +85,19 @@ def memory(monkeypatch):
         "results": [{"id": k, "memory": v} for k, v in kept.items()]
     }
     client.delete.side_effect = kept.pop
+    client.db.connection = sqlite3.connect(":memory:")
+    client.db.connection.execute(
+        "CREATE TABLE history "
+        "(memory_id TEXT, event TEXT, is_deleted INTEGER)"
+    )
     monkeypatch.setattr(
         data_cli,
         "MemoryStore",
         lambda user_id: MemoryStore(user_id=user_id, client=client),
     )
     client.kept = kept
-    return client
+    yield client
+    client.db.connection.close()
 
 
 def _ns(**overrides):
@@ -101,6 +107,7 @@ def _ns(**overrides):
         "user": "alice",
         "output": None,
         "yes": False,
+        "unnamed": False,
     }
     defaults.update(overrides)
     return argparse.Namespace(**defaults)
@@ -152,8 +159,8 @@ class TestDelete:
         assert _delete(yes=False) == 1
         assert _snapshot(days) == before
         assert capsys.readouterr().err == (
-            "Refusing to delete 3 conversations and 0 memories for "
-            "user_id='alice' without --yes\n"
+            "Refusing to delete 3 conversations, 0 memories, 0 saved "
+            "answers and 0 files for user_id='alice' without --yes\n"
         )
 
     def test_covers_every_day(self, days, capsys):
@@ -191,7 +198,7 @@ class TestDelete:
     ):
         assert _delete() == 0
         assert memory.kept == {}
-        assert "0 conversations and 2 mem" in capsys.readouterr().err
+        assert "0 conversations, 2 mem" in capsys.readouterr().err
 
 
 class TestDeleteStaysInside:

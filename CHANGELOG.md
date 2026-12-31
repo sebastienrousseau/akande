@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.0.16](https://github.com/sebastienrousseau/akande/compare/v0.0.15...v0.0.16)
+
+
+### Features
+
+* `akande data delete` also covers the saved answers, the briefings, audio files and logs of each day, and the history of Mem0; what names no user and may be somebody else's stays and is named, and `--unnamed` deletes it too
+
+
+### Bug Fixes
+
+* a mistyped command, such as `akande delte`, is an error with status 2 that names the nearest command; it started a conversation before. A mistyped option is an error too
+* with AKANDE_MEMORY on, opening the long-term memory no longer erases it: Mem0 emptied `/tmp/qdrant` at each start, also for `data export` and `data delete`. The memories are in `~/.mem0/qdrant` now
+* CITATION.cff names the current version, and a test compares all places that name it
+
 ## [0.0.15](https://github.com/sebastienrousseau/akande/compare/v0.0.14...v0.0.15) (2026-12-12)
 
 

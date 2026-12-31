@@ -35,6 +35,7 @@ from .config import (
     configured_model,
     effective_model,
 )
+from .db import CACHE_DB_NAME
 from .exceptions import LLMError
 from .providers.base import LLMProvider
 from .services import SYSTEM_PROMPT, OpenAIService
@@ -92,7 +93,6 @@ def _friendly_llm_error(exc: Exception) -> str:
 
 
 MAX_THREAD_WORKERS = 4
-CACHE_DB_NAME = "akande_cache.db"
 
 
 # Define ANSI escape codes for colors
