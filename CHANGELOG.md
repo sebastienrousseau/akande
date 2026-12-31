@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.17](https://github.com/sebastienrousseau/akande/compare/v0.0.16...v0.0.17)
+
+
+### Bug Fixes
+
+* with AKANDE_MEMORY on, Mem0 no longer sends data about its use to its makers; `MEM0_TELEMETRY=True` switches it on
+
 ## [0.0.16](https://github.com/sebastienrousseau/akande/compare/v0.0.15...v0.0.16)
 
 
