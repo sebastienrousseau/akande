@@ -68,10 +68,9 @@ class TestExplicitClient:
 
     def test_forget_all_deletes_each(self):
         client = MagicMock()
-        client.get_all.return_value = [
-            {"id": "a"},
-            {"id": "b"},
-            {"memory_id": "c"},
+        client.get_all.side_effect = [
+            [{"id": "a"}, {"id": "b"}, {"memory_id": "c"}],
+            [],
         ]
         store = MemoryStore(client=client)
         assert store.forget_all() == 3

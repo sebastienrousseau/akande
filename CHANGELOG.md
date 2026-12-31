@@ -5,12 +5,14 @@
 
 ### Features
 
+* add a manual page, akande(1), and list `--version` and `--classic` in `--help`
 * sign release tags with scripts/release.sh ([ef7af3d](https://github.com/sebastienrousseau/akande/commit/ef7af3dc12586a2a3b95ef7aec722510ad24ec57))
 * sign release tags with scripts/release.sh ([84a86ba](https://github.com/sebastienrousseau/akande/commit/84a86ba28beb86b70dd50c60ed43ee610d8e7a11))
 
 
 ### Bug Fixes
 
+* `akande data export` and `data delete` cover the conversations of every day, not only of today; what cannot be read or deleted is named, and the status is 1
 * per-provider default models and AKANDE_MODEL ([c62d18b](https://github.com/sebastienrousseau/akande/commit/c62d18be13b658b91dfb512215c2bf04721d53a0))
 
 

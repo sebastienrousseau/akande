@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Callable
+from typing import TypeAlias
 
 from .audit import verify_command, verify_watermark_command
 from .data import data_command
@@ -38,13 +39,13 @@ _COMMAND_HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
 KNOWN_SUBCOMMANDS = set(_COMMAND_HANDLERS)
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="akande",
-        description=("Self-hosted, provider-agnostic voice assistant"),
-    )
-    sub = parser.add_subparsers(dest="command")
+# What ``add_subparsers`` returns; argparse has no public name for it.
+_Commands: TypeAlias = (
+    "argparse._SubParsersAction[argparse.ArgumentParser]"
+)
 
+
+def _add_data(sub: _Commands) -> None:
     data_parser = sub.add_parser(
         "data",
         help="GDPR data subject controls (export / delete)",
@@ -53,7 +54,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
     export = data_sub.add_parser(
         "export",
-        help="Dump all conversations + turns for a user as JSON",
+        help=(
+            "Dump the conversations + turns of every day for a "
+            "user as JSON"
+        ),
     )
     export.add_argument(
         "--user",
@@ -68,7 +72,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
     delete = data_sub.add_parser(
         "delete",
-        help="Cascade-delete all data for a user",
+        help=(
+            "Delete the conversations + turns of every day for a user"
+        ),
     )
     delete.add_argument(
         "--user",
@@ -81,6 +87,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Skip confirmation prompt",
     )
 
+
+def _add_verify(sub: _Commands) -> None:
     for name in ("verify-audit", "verify-pdf"):
         v = sub.add_parser(
             name,
@@ -94,6 +102,29 @@ def _build_parser() -> argparse.ArgumentParser:
             help="Path to the .audit.json file (or .pdf)",
         )
 
+    vw = sub.add_parser(
+        "verify-watermark",
+        help=(
+            "Detect the AudioSeal watermark in an audio file "
+            "(MP3 or WAV)"
+        ),
+    )
+    vw.add_argument(
+        "path",
+        help="Path to the audio file to inspect",
+    )
+    vw.add_argument(
+        "--threshold",
+        type=float,
+        default=0.5,
+        help=(
+            "Confidence threshold for declaring the watermark "
+            "present (default 0.5)"
+        ),
+    )
+
+
+def _add_skill(sub: _Commands) -> None:
     skill_parser = sub.add_parser(
         "skill",
         help="Manage skills (list / enable / disable / consent / revoke)",
@@ -107,6 +138,8 @@ def _build_parser() -> argparse.ArgumentParser:
         )
         ap.add_argument("name", help="Skill name")
 
+
+def _add_install_local(sub: _Commands) -> None:
     install_local = sub.add_parser(
         "install-local",
         help=(
@@ -131,6 +164,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Print intended actions without executing them",
     )
 
+
+def _add_mcp(sub: _Commands) -> None:
     mcp_parser = sub.add_parser(
         "mcp",
         help="Model Context Protocol integration (server + client)",
@@ -161,27 +196,8 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Name of the upstream server to introspect",
     )
 
-    vw = sub.add_parser(
-        "verify-watermark",
-        help=(
-            "Detect the AudioSeal watermark in an audio file "
-            "(MP3 or WAV)"
-        ),
-    )
-    vw.add_argument(
-        "path",
-        help="Path to the audio file to inspect",
-    )
-    vw.add_argument(
-        "--threshold",
-        type=float,
-        default=0.5,
-        help=(
-            "Confidence threshold for declaring the watermark "
-            "present (default 0.5)"
-        ),
-    )
 
+def _add_server(sub: _Commands) -> None:
     server_parser = sub.add_parser(
         "server",
         help=(
@@ -201,6 +217,37 @@ def _build_parser() -> argparse.ArgumentParser:
         default=8080,
         help="Bind port (default 8080)",
     )
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """The command line; ``make man`` builds the manual page from it."""
+    parser = argparse.ArgumentParser(
+        prog="akande",
+        description=("Self-hosted, provider-agnostic voice assistant"),
+    )
+    # ``dispatch_subcommand`` and ``__main__.run`` act on these two
+    # before the parser runs; they stand here for the help.
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="store_true",
+        help="Print the version and exit",
+    )
+    parser.add_argument(
+        "--classic",
+        action="store_true",
+        help="Talk in the plain terminal, without the full-screen view",
+    )
+    sub = parser.add_subparsers(title="commands", dest="command")
+    for add in (
+        _add_data,
+        _add_verify,
+        _add_skill,
+        _add_install_local,
+        _add_mcp,
+        _add_server,
+    ):
+        add(sub)
     return parser
 
 

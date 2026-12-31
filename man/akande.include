@@ -1,0 +1,131 @@
+[>DESCRIPTION]
+.\" SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+.\" SPDX-License-Identifier: Apache-2.0 OR MIT
+.\" What the argument parser cannot say. `make man` joins the two.
+akande answers questions by voice or text and writes the answer as a structured
+briefing.
+The answer comes from the language model that you choose, on this computer or at
+one of the supported providers.
+.PP
+Without a command, akande starts a conversation in a full\-screen view.
+This needs a provider: set its key first, see
+.BR ENVIRONMENT .
+A word that is not a command is ignored, and the conversation starts.
+.PP
+The commands do one task and end.
+Only \fBserver\fR and \fBmcp serve\fR run until they are stopped.
+.PP
+
+/^\.SH OPTIONS$/
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+show this help message and exit
+
+[=EXIT STATUS]
+.TP
+.B 0
+The command did its work, or there was nothing to delete.
+.TP
+.B 1
+No key or no provider, a signature that does not verify, a watermark that is not
+found, data that is not deleted because \fB\-\-yes\fR is missing, conversations
+or memories that could not be read or deleted, no server in
+.IR ~/.akande/mcp.json ,
+or a step of \fBinstall\-local\fR or \fBserver\fR that failed.
+.TP
+.B 2
+The command line is wrong, or a named file, skill or server does not exist.
+.TP
+.B 3
+An optional package is missing: audioseal for \fBverify\-watermark\fR, mcp for
+\fBmcp\fR.
+.TP
+.B 4
+\fBmcp list\fR could not read the tools of the server.
+.TP
+.B 130
+A conversation of \fB\-\-classic\fR was interrupted.
+
+[=ENVIRONMENT]
+The settings can also stand in a file
+.I .env
+in the current directory.
+.TP
+.B LLM_PROVIDER
+The provider: openai (the default), anthropic, google, ollama, azure_openai,
+mistral, cohere, huggingface, groq or lmstudio.
+.TP
+.BR OPENAI_API_KEY ", " ANTHROPIC_API_KEY ", " GOOGLE_API_KEY " and so on"
+The key of the provider.
+.I .env.example
+in the source lists them all.
+.TP
+.B AKANDE_MODEL
+The model, in the place of the one that the provider uses by default.
+.TP
+.B AKANDE_API_KEY
+The key that a client of \fBserver\fR must send in the header X\-Akande\-Key.
+.TP
+.B AKANDE_HOME
+The folder for the signing keys and the choices about skills, in the place of
+.IR ~/.akande .
+
+[=FILES]
+.TP
+.I ./YYYY\-MM\-DD/
+The folder of the day, made in the current directory.
+It holds the log, the briefings and
+.IR conversations.db .
+\fBdata\fR reads and deletes the conversations of every such folder below the
+current directory, so run it where akande runs.
+It follows no symbolic link, and leaves the log, the briefings, the audio files
+and the saved answers of
+.I akande_cache.db
+as they are: they name no user.
+.TP
+.I ~/.akande/mcp.json
+The MCP servers that akande may use.
+
+[=EXAMPLES]
+Look at the skills, and switch one off:
+.PP
+.RS 4
+.EX
+akande skill list
+akande skill disable web_search
+.EE
+.RE
+.PP
+See what the set\-up for work without a provider would do, and change nothing:
+.PP
+.RS 4
+.EX
+akande install\-local \-\-dry\-run
+.EE
+.RE
+.PP
+Write the conversations of every day to a file:
+.PP
+.RS 4
+.EX
+akande data export \-\-output conversations.json
+.EE
+.RE
+.PP
+Check the signature of a briefing:
+.PP
+.RS 4
+.EX
+akande verify\-pdf briefing.pdf
+.EE
+.RE
+
+[=REPORTING BUGS]
+.UR https://github.com/sebastienrousseau/akande/issues
+.UE
+
+[=SEE ALSO]
+.BR ollama (1)
+.PP
+.UR https://akande.co
+.UE

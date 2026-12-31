@@ -1,0 +1,356 @@
+.TH AKANDE "1" "2026\-12\-31" "akande 0.0.15" "akande manual" \" x-release-please-version
+.SH NAME
+akande \- voice assistant that writes structured briefings
+.SH SYNOPSIS
+.B akande
+[-h] [-V] [--classic] {data,verify-audit,verify-pdf,verify-watermark,skill,install-local,mcp,server} ...
+.SH DESCRIPTION
+.\" SPDX-FileCopyrightText: 2026 Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+.\" SPDX-License-Identifier: Apache-2.0 OR MIT
+.\" What the argument parser cannot say. `make man` joins the two.
+akande answers questions by voice or text and writes the answer as a structured
+briefing.
+The answer comes from the language model that you choose, on this computer or at
+one of the supported providers.
+.PP
+Without a command, akande starts a conversation in a full\-screen view.
+This needs a provider: set its key first, see
+.BR ENVIRONMENT .
+A word that is not a command is ignored, and the conversation starts.
+.PP
+The commands do one task and end.
+Only \fBserver\fR and \fBmcp serve\fR run until they are stopped.
+.PP
+Self\-hosted, provider\-agnostic voice assistant
+
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+show this help message and exit
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+Print the version and exit
+
+.TP
+\fB\-\-classic\fR
+Talk in the plain terminal, without the full\-screen view
+
+.SH
+COMMANDS
+.SS \fBakande data\fR
+GDPR data subject controls (export / delete)
+
+usage: akande data [\-h] {export,delete} ...
+
+.SS \fBakande data export\fR
+Dump the conversations + turns of every day for a user as JSON
+
+usage: akande data export [\-h] [\-\-user USER] [\-\-output OUTPUT]
+
+options:
+.RS 7
+.TP
+\fB\-\-user\fR \fI\,USER\/\fR
+Data subject identifier (default: 'default')
+
+.TP
+\fB\-\-output\fR \fI\,OUTPUT\/\fR
+Write JSON here (default: stdout)
+.RE
+
+.SS \fBakande data delete\fR
+Delete the conversations + turns of every day for a user
+
+usage: akande data delete [\-h] \-\-user USER [\-\-yes]
+
+options:
+.RS 7
+.TP
+\fB\-\-user\fR \fI\,USER\/\fR
+Data subject identifier to delete
+
+.TP
+\fB\-\-yes\fR
+Skip confirmation prompt
+.RE
+
+.SS \fBakande verify\-audit\fR
+Verify a signed audit sidecar JSON file (produced alongside every signed briefing)
+
+usage: akande verify\-audit [\-h] path
+
+arguments:
+.RS 7
+.TP
+\fBpath\fR
+Path to the .audit.json file (or .pdf)
+.RE
+
+.SS \fBakande verify\-pdf\fR
+Verify a signed audit sidecar JSON file (produced alongside every signed briefing)
+
+usage: akande verify\-pdf [\-h] path
+
+arguments:
+.RS 7
+.TP
+\fBpath\fR
+Path to the .audit.json file (or .pdf)
+.RE
+
+.SS \fBakande verify\-watermark\fR
+Detect the AudioSeal watermark in an audio file (MP3 or WAV)
+
+usage: akande verify\-watermark [\-h] [\-\-threshold THRESHOLD] path
+
+arguments:
+.RS 7
+.TP
+\fBpath\fR
+Path to the audio file to inspect
+.RE
+
+
+options:
+.RS 7
+.TP
+\fB\-\-threshold\fR \fI\,THRESHOLD\/\fR
+Confidence threshold for declaring the watermark present (default 0.5)
+.RE
+
+.SS \fBakande skill\fR
+Manage skills (list / enable / disable / consent / revoke)
+
+usage: akande skill [\-h] {list,enable,disable,consent,revoke} ...
+
+.SS \fBakande skill list\fR
+List registered skills
+
+usage: akande skill list [\-h]
+.SS \fBakande skill enable\fR
+enable a skill by name
+
+usage: akande skill enable [\-h] name
+
+arguments:
+.RS 7
+.TP
+\fBname\fR
+Skill name
+.RE
+
+.SS \fBakande skill disable\fR
+disable a skill by name
+
+usage: akande skill disable [\-h] name
+
+arguments:
+.RS 7
+.TP
+\fBname\fR
+Skill name
+.RE
+
+.SS \fBakande skill consent\fR
+consent a skill by name
+
+usage: akande skill consent [\-h] name
+
+arguments:
+.RS 7
+.TP
+\fBname\fR
+Skill name
+.RE
+
+.SS \fBakande skill revoke\fR
+revoke a skill by name
+
+usage: akande skill revoke [\-h] name
+
+arguments:
+.RS 7
+.TP
+\fBname\fR
+Skill name
+.RE
+
+.SS \fBakande install\-local\fR
+Bootstrap the fully-offline Àkàndé stack (checks Ollama, pulls the LLM model, installs local STT, writes an offline .env)
+
+usage: akande install\-local [\-h] [\-\-model MODEL] [\-\-env\-path ENV_PATH]
+                            [\-\-dry\-run]
+
+options:
+.RS 7
+.TP
+\fB\-\-model\fR \fI\,MODEL\/\fR
+Ollama LLM model to pull (default llama3.1)
+
+.TP
+\fB\-\-env\-path\fR \fI\,ENV_PATH\/\fR
+Where to write the merged .env (default ./.env)
+
+.TP
+\fB\-\-dry\-run\fR
+Print intended actions without executing them
+.RE
+
+.SS \fBakande mcp\fR
+Model Context Protocol integration (server + client)
+
+usage: akande mcp [\-h] {serve,list} ...
+
+.SS \fBakande mcp serve\fR
+Run Àkàndé as an MCP server (stdio by default; --http for the streamable HTTP transport)
+
+usage: akande mcp serve [\-h] [\-\-http]
+
+options:
+.RS 7
+.TP
+\fB\-\-http\fR
+Use streamable HTTP transport instead of stdio
+.RE
+
+.SS \fBakande mcp list\fR
+List configured upstream MCP servers from ~/.akande/mcp.json, or tools from a named server
+
+usage: akande mcp list [\-h] [server]
+
+arguments:
+.RS 7
+.TP
+\fBserver\fR
+Name of the upstream server to introspect
+.RE
+
+.SS \fBakande server\fR
+Start the CherryPy briefing server in the foreground (used by the Go TUI and headless deployments)
+
+usage: akande server [\-h] [\-\-host HOST] [\-\-port PORT]
+
+options:
+.RS 7
+.TP
+\fB\-\-host\fR \fI\,HOST\/\fR
+Bind host (default 127.0.0.1)
+
+.TP
+\fB\-\-port\fR \fI\,PORT\/\fR
+Bind port (default 8080)
+.RE
+
+.SH EXIT STATUS
+.TP
+.B 0
+The command did its work, or there was nothing to delete.
+.TP
+.B 1
+No key or no provider, a signature that does not verify, a watermark that is not
+found, data that is not deleted because \fB\-\-yes\fR is missing, conversations
+or memories that could not be read or deleted, no server in
+.IR ~/.akande/mcp.json ,
+or a step of \fBinstall\-local\fR or \fBserver\fR that failed.
+.TP
+.B 2
+The command line is wrong, or a named file, skill or server does not exist.
+.TP
+.B 3
+An optional package is missing: audioseal for \fBverify\-watermark\fR, mcp for
+\fBmcp\fR.
+.TP
+.B 4
+\fBmcp list\fR could not read the tools of the server.
+.TP
+.B 130
+A conversation of \fB\-\-classic\fR was interrupted.
+.SH ENVIRONMENT
+The settings can also stand in a file
+.I .env
+in the current directory.
+.TP
+.B LLM_PROVIDER
+The provider: openai (the default), anthropic, google, ollama, azure_openai,
+mistral, cohere, huggingface, groq or lmstudio.
+.TP
+.BR OPENAI_API_KEY ", " ANTHROPIC_API_KEY ", " GOOGLE_API_KEY " and so on"
+The key of the provider.
+.I .env.example
+in the source lists them all.
+.TP
+.B AKANDE_MODEL
+The model, in the place of the one that the provider uses by default.
+.TP
+.B AKANDE_API_KEY
+The key that a client of \fBserver\fR must send in the header X\-Akande\-Key.
+.TP
+.B AKANDE_HOME
+The folder for the signing keys and the choices about skills, in the place of
+.IR ~/.akande .
+.SH FILES
+.TP
+.I ./YYYY\-MM\-DD/
+The folder of the day, made in the current directory.
+It holds the log, the briefings and
+.IR conversations.db .
+\fBdata\fR reads and deletes the conversations of every such folder below the
+current directory, so run it where akande runs.
+It follows no symbolic link, and leaves the log, the briefings, the audio files
+and the saved answers of
+.I akande_cache.db
+as they are: they name no user.
+.TP
+.I ~/.akande/mcp.json
+The MCP servers that akande may use.
+.SH EXAMPLES
+Look at the skills, and switch one off:
+.PP
+.RS 4
+.EX
+akande skill list
+akande skill disable web_search
+.EE
+.RE
+.PP
+See what the set\-up for work without a provider would do, and change nothing:
+.PP
+.RS 4
+.EX
+akande install\-local \-\-dry\-run
+.EE
+.RE
+.PP
+Write the conversations of every day to a file:
+.PP
+.RS 4
+.EX
+akande data export \-\-output conversations.json
+.EE
+.RE
+.PP
+Check the signature of a briefing:
+.PP
+.RS 4
+.EX
+akande verify\-pdf briefing.pdf
+.EE
+.RE
+.SH REPORTING BUGS
+.UR https://github.com/sebastienrousseau/akande/issues
+.UE
+.SH SEE ALSO
+.BR ollama (1)
+.PP
+.UR https://akande.co
+.UE
+
+.SH AUTHOR
+.nf
+Sebastien Rousseau
+.fi
+
+.SH DISTRIBUTION
+The latest version of akande may be downloaded from
+.UR https://github.com/sebastienrousseau/akande
+.UE

@@ -615,13 +615,14 @@ class TestMemoryBranches:
         ms = MemoryStore(client=client)
         assert ms.recall("   ") == []
 
-    def test_forget_all_handles_exception(self):
-        from akande.memory import MemoryStore
+    def test_forget_all_reports_a_failure(self):
+        from akande.memory import MemoryStore, MemoryStoreError
 
         client = MagicMock()
         client.get_all.side_effect = RuntimeError("upstream")
         ms = MemoryStore(client=client)
-        assert ms.forget_all() == 0
+        with pytest.raises(MemoryStoreError):
+            ms.forget_all()
 
 
 # ============================================================
