@@ -89,6 +89,10 @@ instead, and when neither is set each provider uses its own default:
   akande data export --user alice --output alice.json
   akande data delete --user alice --yes
   ```
+  Both cover the conversations of every day folder (`YYYY-MM-DD/`)
+  below the current directory, so run them where akande runs. What
+  cannot be read or deleted is named, and the status is 1. Logs,
+  briefings, audio files and cached answers name no user, and stay.
 - **Audit Verification**:
   ```bash
   akande verify-audit path/to/briefing.audit.json

@@ -28,7 +28,8 @@ The command did its work, or there was nothing to delete.
 .TP
 .B 1
 No key or no provider, a signature that does not verify, a watermark that is not
-found, data that is not deleted because \fB\-\-yes\fR is missing, no server in
+found, data that is not deleted because \fB\-\-yes\fR is missing, conversations
+or memories that could not be read or deleted, no server in
 .IR ~/.akande/mcp.json ,
 or a step of \fBinstall\-local\fR or \fBserver\fR that failed.
 .TP
@@ -75,7 +76,12 @@ The folder for the signing keys and the choices about skills, in the place of
 The folder of the day, made in the current directory.
 It holds the log, the briefings and
 .IR conversations.db .
-\fBdata\fR reads and deletes only the conversations in the folder of today.
+\fBdata\fR reads and deletes the conversations of every such folder below the
+current directory, so run it where akande runs.
+It follows no symbolic link, and leaves the log, the briefings, the audio files
+and the saved answers of
+.I akande_cache.db
+as they are: they name no user.
 .TP
 .I ~/.akande/mcp.json
 The MCP servers that akande may use.
@@ -98,7 +104,7 @@ akande install\-local \-\-dry\-run
 .EE
 .RE
 .PP
-Write the conversations of today to a file:
+Write the conversations of every day to a file:
 .PP
 .RS 4
 .EX

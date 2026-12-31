@@ -29,8 +29,8 @@ Memory is **off by default**.  Operators turn it on with::
 When ``AKANDE_PROFILE=eu`` or ``strict``, memory is permitted but
 the operator is responsible for ensuring the chosen Mem0 backend
 honours GDPR (right of access / right to erasure).  The
-``akande data export`` / ``akande data delete`` CLI commands will
-emit Mem0 calls alongside the SQLite store in v0.0.6-dev.5.
+``akande data export`` / ``akande data delete`` CLI commands cover
+the memories of a user while memory is switched on.
 """
 
 from __future__ import annotations
@@ -45,6 +45,11 @@ logger = logging.getLogger(__name__)
 DEFAULT_USER_ID = "default"
 DEFAULT_MAX_MEMORIES = 5
 DEFAULT_TOKEN_BUDGET = 400  # ~ 300 words, well under any model's ctx
+_ALL_MEMORIES = 1_000_000
+
+
+class MemoryStoreError(RuntimeError):
+    """The memories of a user could not be read or deleted."""
 
 
 @dataclass(frozen=True)
@@ -85,12 +90,15 @@ class MemoryStore:
         self.user_id = user_id
         self._client = client
         self._enabled = False
+        #: Switched on by the operator, but could not be opened.
+        self.unavailable = False
         if client is not None:
             self._enabled = True
             return
         if not _enabled_via_env():
             return
         if not _mem0_available():
+            self.unavailable = True
             logger.info(
                 "Memory disabled — mem0ai not installed",
                 extra={
@@ -113,6 +121,7 @@ class MemoryStore:
                 },
             )
         except Exception as exc:
+            self.unavailable = True
             logger.warning(
                 "Memory init failed — continuing without",
                 extra={
@@ -196,42 +205,64 @@ class MemoryStore:
             return []
         return _normalise_hits(raw)
 
-    # -- delete -----------------------------------------------------
+    # -- everything of one user -------------------------------------
+
+    def list_all(self) -> list[MemoryHit]:
+        """Return every memory of this user.
+
+        Unlike :meth:`recall`, a failure raises
+        :class:`MemoryStoreError`: an export or a deletion must not
+        take "cannot tell" for "nothing there".
+        """
+        return _normalise_hits(self._raw_all())
+
+    def _raw_all(self) -> list[dict]:
+        if not self._enabled or self._client is None:
+            return []
+        try:
+            # Mem0 stops at 100 unless told otherwise.
+            return _coerce_iter(
+                self._client.get_all(
+                    user_id=self.user_id, limit=_ALL_MEMORIES
+                )
+            )
+        except Exception as exc:
+            raise MemoryStoreError(
+                f"cannot be read ({type(exc).__name__})"
+            ) from exc
 
     def forget_all(self) -> int:
-        """Delete every memory for this user.  Returns the count."""
-        if not self._enabled or self._client is None:
-            return 0
+        """Delete every memory for this user.  Returns the count.
+
+        Raises :class:`MemoryStoreError` when one of them stays.
+        """
+        count = 0
+        for item in self._raw_all():
+            self._forget(item.get("id") or item.get("memory_id"))
+            count += 1
+        if count and self._raw_all():
+            raise MemoryStoreError("some memories are still there")
+        logger.info(
+            "Memory cleared",
+            extra={
+                "event": "Memory:Cleared",
+                "extra_data": {
+                    "user_id": self.user_id,
+                    "count": count,
+                },
+            },
+        )
+        return count
+
+    def _forget(self, ident: str | None) -> None:
+        if not ident or self._client is None:
+            raise MemoryStoreError("a memory without an id stays")
         try:
-            hits = self._client.get_all(user_id=self.user_id)
-            count = 0
-            for item in _coerce_iter(hits):
-                ident = item.get("id") or item.get("memory_id")
-                if ident:
-                    self._client.delete(ident)
-                    count += 1
-            logger.info(
-                "Memory cleared",
-                extra={
-                    "event": "Memory:Cleared",
-                    "extra_data": {
-                        "user_id": self.user_id,
-                        "count": count,
-                    },
-                },
-            )
-            return count
+            self._client.delete(ident)
         except Exception as exc:
-            logger.warning(
-                "Memory forget_all failed",
-                extra={
-                    "event": "Memory:ForgetFailed",
-                    "extra_data": {
-                        "error": type(exc).__name__,
-                    },
-                },
-            )
-            return 0
+            raise MemoryStoreError(
+                f"cannot be deleted ({type(exc).__name__})"
+            ) from exc
 
 
 def _normalise_hits(raw: Any) -> list[MemoryHit]:

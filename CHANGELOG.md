@@ -12,6 +12,7 @@
 
 ### Bug Fixes
 
+* `akande data export` and `data delete` cover the conversations of every day, not only of today; what cannot be read or deleted is named, and the status is 1
 * per-provider default models and AKANDE_MODEL ([c62d18b](https://github.com/sebastienrousseau/akande/commit/c62d18be13b658b91dfb512215c2bf04721d53a0))
 
 

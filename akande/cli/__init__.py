@@ -54,7 +54,10 @@ def _add_data(sub: _Commands) -> None:
 
     export = data_sub.add_parser(
         "export",
-        help="Dump all conversations + turns for a user as JSON",
+        help=(
+            "Dump the conversations + turns of every day for a "
+            "user as JSON"
+        ),
     )
     export.add_argument(
         "--user",
@@ -69,7 +72,9 @@ def _add_data(sub: _Commands) -> None:
 
     delete = data_sub.add_parser(
         "delete",
-        help="Cascade-delete all data for a user",
+        help=(
+            "Delete the conversations + turns of every day for a user"
+        ),
     )
     delete.add_argument(
         "--user",

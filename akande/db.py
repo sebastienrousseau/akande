@@ -5,10 +5,10 @@
 
 Lives separately from ``cache.py`` so the long-lived conversation
 store has its own lifecycle, indexes, and migration sequence.  The
-database file is created lazily on first use under the standard
-Àkàndé output directory (``~/.akande/conversations.db`` on macOS,
-``~/.local/share/akande/conversations.db`` on Linux — whatever
-``akande.utils.get_output_directory`` resolves to).
+database file is created lazily on first use in the folder of the day
+(``YYYY-MM-DD/conversations.db`` below the current directory, see
+``akande.utils.get_output_directory``), so there is one per day;
+``akande.day_stores`` finds them all.
 """
 
 from __future__ import annotations
