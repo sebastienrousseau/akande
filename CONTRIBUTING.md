@@ -46,7 +46,7 @@ uv run --extra dev ruff format --check .
 uv run --extra dev mypy akande
 uv run --extra dev pytest
 uv run --extra dev bandit -r akande -ll -q
-uv run --extra dev pip-audit --skip-editable --ignore-vuln PYSEC-2026-2132
+uv run --extra dev pip-audit --skip-editable
 ```
 
 All gates (including the >= 95% line+branch coverage floor and McCabe

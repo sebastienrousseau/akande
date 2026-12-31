@@ -28,7 +28,7 @@ uv pip install -e ".[all,dev]" mcp
 | Formatting | `uv run --extra dev ruff format --check .` | Verify code formatting |
 | Typecheck | `uv run --extra dev mypy akande` | Static type checking |
 | Security | `uv run --extra dev bandit -r akande -ll -q` | Security linter |
-| Vulnerabilities | `uv run --extra dev pip-audit --skip-editable --ignore-vuln PYSEC-2026-2132` | Dependency CVE audit |
+| Vulnerabilities | `uv run --extra dev pip-audit --skip-editable` | Dependency CVE audit |
 | Regression suite | `./scripts/regression.sh` | Clean-environment end-to-end regression |
 
 ## Test layout

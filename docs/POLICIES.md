@@ -36,5 +36,5 @@ uv run --extra dev ruff check .
 uv run --extra dev ruff format --check .
 uv run --extra dev mypy akande
 uv run --extra dev bandit -r akande -ll -q
-uv run --extra dev pip-audit --skip-editable --ignore-vuln PYSEC-2026-2132
+uv run --extra dev pip-audit --skip-editable
 ```
