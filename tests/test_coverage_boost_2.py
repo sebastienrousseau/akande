@@ -188,13 +188,6 @@ class TestTelemetryInitSuccess:
 
 
 class TestCLIParserBuild:
-    def test_unknown_subcommand_help_path(self, capsys):
-        from akande.cli import dispatch_subcommand
-
-        # First arg not in KNOWN_SUBCOMMANDS but also not a help
-        # flag → returns None so the interactive loop takes over.
-        assert dispatch_subcommand(["totally-bogus"]) is None
-
     def test_help_prints_and_exits_zero(self, capsys):
         from akande.cli import dispatch_subcommand
 

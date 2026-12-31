@@ -5,17 +5,18 @@
 # Licensed under the Apache License, Version 2.0 (the "License").
 """Subcommand router for the Àkàndé CLI.
 
-Used by ``akande/__main__.py``: if ``argv[1]`` is a known
-subcommand, :func:`dispatch_subcommand` handles it and returns an
-exit code.  Otherwise the caller falls back to the existing
-interactive TUI / classic loop.
+Used by ``akande/__main__.py``: :func:`dispatch_subcommand` runs a
+subcommand and returns its exit code.  Without a command the caller
+starts the interactive TUI / classic loop; a word that is no command
+is an error, never the start of a conversation.
 """
 
 from __future__ import annotations
 
 import argparse
+import difflib
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import TypeAlias
 
 from .audit import verify_command, verify_watermark_command
@@ -224,6 +225,8 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="akande",
         description=("Self-hosted, provider-agnostic voice assistant"),
+        # ``__main__`` looks for ``--classic`` in full.
+        allow_abbrev=False,
     )
     # ``dispatch_subcommand`` and ``__main__.run`` act on these two
     # before the parser runs; they stand here for the help.
@@ -261,14 +264,66 @@ def _print_version() -> int:
     return 0
 
 
+def _command_names(
+    parser: argparse.ArgumentParser, before: str = ""
+) -> Iterator[str]:
+    """Yield every command as it is typed, such as ``data delete``."""
+    for action in parser._actions:
+        if not isinstance(action, argparse._SubParsersAction):
+            continue
+        for name, child in action.choices.items():
+            yield before + name
+            yield from _command_names(child, f"{before}{name} ")
+
+
+def _nearest_command(
+    words: list[str], parser: argparse.ArgumentParser
+) -> str | None:
+    """Return the command that ``words`` most likely stand for.
+
+    The last word of a command counts too, so ``delte`` finds
+    ``data delete``.
+    """
+    typed = " ".join(words[:2]).lower()
+    first = words[0].lower()
+    best, name_of_best = 0.0, None
+    for name in _command_names(parser):
+        score = max(
+            _likeness(typed, name),
+            _likeness(first, name),
+            _likeness(first, name.split()[-1]),
+        )
+        if score > best:
+            best, name_of_best = score, name
+    return name_of_best if best >= 0.6 else None
+
+
+def _likeness(typed: str, name: str) -> float:
+    return difflib.SequenceMatcher(None, typed, name).ratio()
+
+
+def _reject_unknown(
+    words: list[str], parser: argparse.ArgumentParser
+) -> int:
+    """Say that there is no such command; return the usage status."""
+    message = f"akande: error: no such command: {words[0]!r}."
+    nearest = _nearest_command(words, parser)
+    if nearest:
+        message += f" Did you mean 'akande {nearest}'?"
+    print(message, file=sys.stderr)
+    print("'akande --help' lists the commands.", file=sys.stderr)
+    return 2
+
+
 def dispatch_subcommand(
     argv: list[str] | None = None,
 ) -> int | None:
     """Route ``argv`` to a subcommand handler.
 
-    Returns ``None`` if no recognised subcommand is present (so the
-    caller proceeds to the interactive loop).  Returns an integer
-    exit code otherwise.
+    Returns ``None`` when no command is given (so the caller
+    proceeds to the interactive loop).  Returns an integer exit code
+    otherwise; it is 2 for a word that is no command.  An unknown
+    option ends in ``SystemExit(2)``, as argparse does it.
 
     Special cases:
     - ``akande --help`` / ``akande -h``: print the top-level help
@@ -284,12 +339,13 @@ def dispatch_subcommand(
         return 0
     if args_list and args_list[0] in {"--version", "-V"}:
         return _print_version()
-    if not args_list or args_list[0] not in KNOWN_SUBCOMMANDS:
-        return None
     parser = _build_parser()
+    words = [arg for arg in args_list if not arg.startswith("-")]
+    if words and words[0] not in KNOWN_SUBCOMMANDS:
+        return _reject_unknown(words, parser)
     ns = parser.parse_args(args_list)
-    handler = _COMMAND_HANDLERS.get(ns.command)
-    if handler is not None:
-        return handler(ns)
-    parser.print_help()  # pragma: no cover - argparse rejects unknown earlier
-    return 2  # pragma: no cover
+    if ns.version:
+        return _print_version()
+    if ns.command is None:
+        return None
+    return _COMMAND_HANDLERS[ns.command](ns)
