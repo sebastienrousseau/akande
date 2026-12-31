@@ -7,8 +7,10 @@ Alice and Bob are invented. Nothing here reaches a provider or Mem0.
 
 import argparse
 import sqlite3
+import sys
 from contextlib import closing
 from datetime import timedelta
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -71,7 +73,7 @@ class _Mem0:
     """A stand-in that keeps a history the way Mem0 0.1 does."""
 
     def __init__(self, path, memories):
-        self.db = self
+        self.db = self.vector_store = self
         self.connection = sqlite3.connect(path)
         self.connection.execute(
             "CREATE TABLE history (memory_id TEXT, old_memory TEXT, "
@@ -96,6 +98,9 @@ class _Mem0:
                 if user == user_id
             ][:limit]
         }
+
+    def get(self, vector_id):
+        return self.memories.get(vector_id)
 
     def delete(self, ident):
         _, text = self.memories.pop(ident)
@@ -129,29 +134,49 @@ def _delete(user="alice", yes=True, unnamed=False):
 
 
 class TestFiles:
-    def test_day_of_one_person_loses_its_files(self, days, capsys):
-        _delete()
-        assert _names(days / ALONE) == {
+    def test_files_go_with_the_user_who_gave_no_name(
+        self, work, capsys
+    ):
+        _fill(work / ALONE, "default")
+        _fill(work / NOBODY)
+        (work / ALONE / "my-notes.pdf").write_text("not akande's")
+        assert _delete(user="default") == 0
+        assert _names(work / ALONE) == {
             "conversations.db",
             CACHE_DB_NAME,
             "my-notes.pdf",
         }
+        assert not _names(work / NOBODY) & set(_outputs(NOBODY))
         said = capsys.readouterr().err
-        for name in _outputs(ALONE):
-            assert f"  {ALONE}/{name}\n" in said
+        for day in (ALONE, NOBODY):
+            for name in _outputs(day):
+                assert f"  {day}/{name}\n" in said
 
-    @pytest.mark.parametrize("day", [SHARED, NOBODY])
-    def test_files_of_an_unclear_day_stay_and_are_named(
+    @pytest.mark.parametrize("day", [ALONE, SHARED, NOBODY])
+    def test_files_do_not_go_with_a_named_person(
         self, day, days, capsys
     ):
+        # akande writes no file for alice, whoever else was there.
         before = _names(days / day)
         assert _delete() == 1
         assert _names(days / day) == before
         kept = capsys.readouterr().err.split("Kept, because")[1]
         for name in _outputs(day):
             assert f"  {day}/{name}\n" in kept
-        assert ALONE not in kept
         assert "--unnamed" in kept
+
+    def test_files_of_a_day_with_somebody_else_stay(self, work, capsys):
+        _fill(work / SHARED, "default", "bob")
+        assert _delete(user="default") == 1
+        assert set(_outputs(SHARED)) <= _names(work / SHARED)
+        assert "Kept, because" in capsys.readouterr().err
+
+    def test_files_beside_an_unreadable_store_stay(self, work, capsys):
+        _fill(work / ALONE)
+        (work / ALONE / "conversations.db").write_bytes(b"broken" * 99)
+        assert _delete(user="default") == 1
+        assert set(_outputs(ALONE)) <= _names(work / ALONE)
+        assert "cannot be read" in capsys.readouterr().err
 
     def test_unnamed_deletes_the_files_of_every_day(self, days, capsys):
         assert _delete(unnamed=True) == 0
@@ -290,8 +315,23 @@ class TestHistoryOfMem0:
         mem0.delete("m2")
         assert _delete() == 1
         said = capsys.readouterr().err
-        assert "the history of 1 memories deleted earlier" in said
+        assert "the history of 1 memories that are gone" in said
         assert "1 memories, 0 saved" in said
+
+    def test_history_of_a_lost_store_is_named(self, mem0, capsys):
+        # Mem0 noted no deletion: its vector store went, not a memory.
+        mem0.memories.clear()
+        assert _delete() == 1
+        said = capsys.readouterr().err
+        assert "the history of 2 memories that are gone" in said
+
+    def test_unnamed_clears_the_history_of_a_lost_store(
+        self, mem0, tmp_path
+    ):
+        mem0.memories.clear()
+        assert _delete(unnamed=True) == 0
+        content = (tmp_path / "history.db").read_bytes()
+        assert b"alice likes green tea" not in content
 
     def test_unnamed_clears_the_memories_deleted_earlier(
         self, mem0, tmp_path
@@ -319,9 +359,64 @@ class TestHistoryOfMem0:
         )
         assert _delete(user="carol", unnamed=unnamed) == 1
         said = capsys.readouterr().err
-        assert ("cannot be cleared (held)" in said) is unnamed
+        assert ("memories stays (held)" in said) is unnamed
 
     def test_history_without_a_table_is_named(self, mem0, capsys):
         mem0.connection.execute("DROP TABLE history")
         assert _delete(user="carol") == 1
         assert "history cannot be read" in capsys.readouterr().err
+
+
+class TestOpeningMem0:
+    """A stand-in for the package: Mem0 is not among the test tools."""
+
+    @pytest.fixture
+    def opened(self, work, tmp_path, monkeypatch):
+        folder = tmp_path / "mem0" / "qdrant"
+        vectors = folder / "collection" / "mem0" / "storage.sqlite"
+        vectors.parent.mkdir(parents=True)
+        with closing(sqlite3.connect(vectors)) as conn, conn:
+            conn.execute("CREATE TABLE points (words TEXT)")
+            conn.execute(
+                "INSERT INTO points VALUES ('alice likes green tea')"
+            )
+            conn.execute("DELETE FROM points")
+        client = _Mem0(
+            tmp_path / "history.db",
+            {"m1": ("alice", "alice likes green tea")},
+        )
+        package = MagicMock()
+        package.Memory.from_config.return_value = client
+        monkeypatch.setitem(sys.modules, "mem0", package)
+        monkeypatch.setenv("AKANDE_MEMORY", "1")
+        monkeypatch.setenv("MEM0_DIR", str(tmp_path / "mem0"))
+        yield package.Memory, folder, vectors
+        client.connection.close()
+
+    def test_memories_outlive_the_program_that_wrote_them(self, opened):
+        memory, folder, _ = opened
+        assert MemoryStore(user_id="alice").enabled
+        memory.assert_not_called()
+        (config,) = memory.from_config.call_args.args
+        # Without on_disk, Mem0 empties the folder when it opens.
+        assert config["vector_store"] == {
+            "provider": "qdrant",
+            "config": {"path": str(folder), "on_disk": True},
+        }
+
+    def test_deleted_words_leave_the_vector_file(self, opened):
+        _, _, vectors = opened
+        assert b"green tea" in vectors.read_bytes()
+        assert _delete() == 0
+        assert b"green tea" not in vectors.read_bytes()
+
+    def test_mem0_stays_in_the_home_folder_by_default(
+        self, opened, tmp_path, monkeypatch
+    ):
+        monkeypatch.delenv("MEM0_DIR")
+        monkeypatch.setenv("HOME", str(tmp_path / "home"))
+        MemoryStore(user_id="alice")
+        (config,) = opened[0].from_config.call_args.args
+        assert config["vector_store"]["config"]["path"] == str(
+            tmp_path / "home" / ".mem0" / "qdrant"
+        )

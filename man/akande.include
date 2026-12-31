@@ -84,12 +84,12 @@ It follows no symbolic link.
 .IR akande_cache.db ,
 the saved answers.
 The log, the briefings and the audio files name no user.
-They go when nobody else has a conversation on that day; otherwise they stay,
-and are named, unless \fB\-\-unnamed\fR is given.
+They go with the user \fBdefault\fR when nobody else has a conversation on that
+day; otherwise they stay, and are named, unless \fB\-\-unnamed\fR is given.
 .TP
-.I ~/.mem0/history.db
-The history of Mem0, when AKANDE_MEMORY is switched on.
-\fBdata delete\fR takes out what it says about the memories that it deletes.
+.IR ~/.mem0/history.db ", " ~/.mem0/qdrant
+The history and the memories of Mem0, when AKANDE_MEMORY is switched on.
+\fBdata delete\fR takes the memories that it deletes out of both.
 .TP
 .I ~/.akande/mcp.json
 The MCP servers that akande may use.

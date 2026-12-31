@@ -97,7 +97,7 @@ class TestMemoryInitWithMem0:
 
         monkeypatch.setenv("AKANDE_MEMORY", "1")
         bad_mem0 = MagicMock()
-        bad_mem0.Memory.side_effect = RuntimeError(
+        bad_mem0.Memory.from_config.side_effect = RuntimeError(
             "embedding model failed to load"
         )
         with (

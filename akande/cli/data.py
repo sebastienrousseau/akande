@@ -13,9 +13,10 @@ can't wipe a user's history.
 Deletion also covers what lies beside the conversations: the saved
 answers, the briefings, audio files and logs, and the history of
 Mem0. None of those says whose it is.  Saved answers always go, for
-akande only has to ask again.  The files of a day go when nobody else
-has a conversation on that day.  The rest stays unless ``--unnamed``
-is given.
+akande only has to ask again.  akande writes the files for whoever
+gave no name, which is the user ``default``: they go with that user
+when nobody else has a conversation on that day.  The rest stays
+unless ``--unnamed`` is given.
 
 What cannot be read or removed is named, and the command fails.
 """
@@ -25,6 +26,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import json
+import os
 import sqlite3
 import sys
 from collections.abc import Callable
@@ -32,7 +34,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, TypeVar
 
-from akande.conversation import ConversationStore
+from akande.conversation import DEFAULT_USER_ID, ConversationStore
 from akande.day_stores import (
     clear_answers,
     count_answers,
@@ -43,7 +45,7 @@ from akande.day_stores import (
     scrub,
     users_of,
 )
-from akande.db import ConversationDB
+from akande.db import CONVERSATIONS_DB_NAME, ConversationDB
 from akande.memory import MemoryHit, MemoryStore, MemoryStoreError
 
 _T = TypeVar("_T")
@@ -253,19 +255,19 @@ def _look(memory: MemoryStore, user_id: str, unnamed: bool) -> _Found:
             users_of(store),
         ),
     )
-    alone = {
-        path.parent
-        for path, (_, users) in days.items()
-        if users == {user_id}
-    }
     files, file_problems = find_day_files(Path())
-    mine = [p for p in files if unnamed or p.parent in alone]
+    users_of_day = {path: users for path, (_, users) in days.items()}
+    mine = [
+        path
+        for path in files
+        if unnamed or _is_of(user_id, path, users_of_day)
+    ]
     problems += file_problems
     memories = len(_memories(memory, problems))
     gone = _gone_memories(memory, problems)
     kept = [str(path) for path in files if path not in set(mine)]
     if gone and not unnamed:
-        kept.append(f"the history of {gone} memories deleted earlier")
+        kept.append(f"the history of {gone} memories that are gone")
     return _Found(
         conversations={p: n for p, (n, _) in days.items() if n},
         answers=_answers(problems),
@@ -275,6 +277,22 @@ def _look(memory: MemoryStore, user_id: str, unnamed: bool) -> _Found:
         kept=kept,
         problems=problems,
     )
+
+
+def _is_of(
+    user_id: str, file: Path, users_of_day: dict[Path, set[str]]
+) -> bool:
+    """Say whether ``file`` can only be of ``user_id``.
+
+    akande writes a file only for the user without a name. A store
+    that could not be read may hold somebody else's conversation.
+    """
+    store = file.parent / CONVERSATIONS_DB_NAME
+    if user_id != DEFAULT_USER_ID:
+        return False
+    if store not in users_of_day:
+        return not os.path.lexists(store)
+    return users_of_day[store] <= {user_id}
 
 
 def _answers(problems: list[str]) -> dict[Path, int]:
@@ -398,7 +416,7 @@ def _forget(
             memory.forget_gone()
             removed.names.append(
                 f"the history of {found.gone_memories} memories "
-                "deleted earlier"
+                "that are gone"
             )
     except MemoryStoreError as exc:
         removed.memories = removed.memories or exc.removed

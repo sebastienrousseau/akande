@@ -92,9 +92,9 @@ def _add_data(sub: _Commands) -> None:
         "--unnamed",
         action="store_true",
         help=(
-            "Also delete the briefings, audio files and logs of days "
-            "that other people used too, and the history of memories "
-            "deleted earlier: they do not say whose they are"
+            "Also delete the briefings, audio files and logs of every "
+            "day, and the history of memories that are gone: they do "
+            "not say whose they are"
         ),
     )
 

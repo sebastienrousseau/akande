@@ -98,13 +98,14 @@ instead, and when neither is set each provider uses its own default:
   no user:
   - The saved answers of every day always go. akande only has to ask
     again.
-  - The briefings, audio files, CSV files and logs of a day go when
-    nobody else has a conversation on that day. Otherwise they stay and
-    are named, with status 1; `--unnamed` deletes them too, for
-    everybody.
+  - akande writes briefings, audio files, CSV files and logs for the
+    person who gave no name, the user `default`. With `--user default`
+    those of a day go when nobody else has a conversation on that day.
+    Otherwise they stay and are named, with status 1; `--unnamed`
+    deletes them too, for everybody.
   - The history that Mem0 keeps loses what it says about the deleted
-    memories. Entries of memories that were deleted earlier need
-    `--unnamed` as well.
+    memories. Entries of memories that are gone, deleted earlier or
+    lost, name nobody and need `--unnamed` as well.
 
   Without `--yes` it only lists what would go and what would stay.
 - **Audit Verification**:
