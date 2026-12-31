@@ -22,6 +22,8 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 CONVERSATIONS_DB_NAME = "conversations.db"
+# The saved answers, see ``akande.cache``.
+CACHE_DB_NAME = "akande_cache.db"
 
 # Schema version is stored in PRAGMA user_version.  Bumping this
 # value triggers the matching migration on next open.  Keep migrations

@@ -30,15 +30,19 @@ When ``AKANDE_PROFILE=eu`` or ``strict``, memory is permitted but
 the operator is responsible for ensuring the chosen Mem0 backend
 honours GDPR (right of access / right to erasure).  The
 ``akande data export`` / ``akande data delete`` CLI commands cover
-the memories of a user while memory is switched on.
+the memories of a user, and what the history of Mem0 keeps of them,
+while memory is switched on.
 """
 
 from __future__ import annotations
 
 import logging
 import os
+import sqlite3
 from dataclasses import dataclass
 from typing import Any
+
+from akande.day_stores import scrub_file
 
 logger = logging.getLogger(__name__)
 
@@ -47,9 +51,28 @@ DEFAULT_MAX_MEMORIES = 5
 DEFAULT_TOKEN_BUDGET = 400  # ~ 300 words, well under any model's ctx
 _ALL_MEMORIES = 1_000_000
 
+# The entries of memories that are gone. Mem0 writes one when it deletes.
+_COUNT_GONE = """
+    SELECT count(DISTINCT memory_id) FROM history
+    WHERE is_deleted = 1 OR event = 'DELETE'
+"""
+_DELETE_GONE = """
+    DELETE FROM history WHERE memory_id IN (
+        SELECT memory_id FROM history
+        WHERE is_deleted = 1 OR event = 'DELETE'
+    )
+"""
+
 
 class MemoryStoreError(RuntimeError):
-    """The memories of a user could not be read or deleted."""
+    """The memories of a user could not be read or deleted.
+
+    ``removed`` says how many of them went before it failed.
+    """
+
+    def __init__(self, message: str, removed: int = 0) -> None:
+        super().__init__(message)
+        self.removed = removed
 
 
 @dataclass(frozen=True)
@@ -234,27 +257,40 @@ class MemoryStore:
     def forget_all(self) -> int:
         """Delete every memory for this user.  Returns the count.
 
-        Raises :class:`MemoryStoreError` when one of them stays.
+        The words go out of the history that Mem0 keeps as well: it
+        writes down each memory again when it deletes it.
+
+        Raises :class:`MemoryStoreError` when something stays.
         """
-        count = 0
-        for item in self._raw_all():
-            self._forget(item.get("id") or item.get("memory_id"))
-            count += 1
-        if count and self._raw_all():
-            raise MemoryStoreError("some memories are still there")
+        gone: list[str] = []
+        trouble: list[str] = []
+        try:
+            for item in self._raw_all():
+                gone.append(self._forget(item))
+            if gone and self._raw_all():
+                trouble.append("some memories are still there")
+        except MemoryStoreError as exc:
+            trouble.append(str(exc))
+        try:
+            self._forget_history(gone)
+        except MemoryStoreError as exc:
+            trouble.append(str(exc))
+        if trouble:
+            raise MemoryStoreError("; ".join(trouble), len(gone))
         logger.info(
             "Memory cleared",
             extra={
                 "event": "Memory:Cleared",
                 "extra_data": {
                     "user_id": self.user_id,
-                    "count": count,
+                    "count": len(gone),
                 },
             },
         )
-        return count
+        return len(gone)
 
-    def _forget(self, ident: str | None) -> None:
+    def _forget(self, item: dict) -> str:
+        ident = item.get("id") or item.get("memory_id")
         if not ident or self._client is None:
             raise MemoryStoreError("a memory without an id stays")
         try:
@@ -262,6 +298,62 @@ class MemoryStore:
         except Exception as exc:
             raise MemoryStoreError(
                 f"cannot be deleted ({type(exc).__name__})"
+            ) from exc
+        return str(ident)
+
+    # -- the history of Mem0 ----------------------------------------
+
+    def _forget_history(self, idents: list[str]) -> None:
+        """Delete what the history says about the memories."""
+        if not idents:
+            return
+        try:
+            history = self._history()
+            with history:
+                history.executemany(
+                    "DELETE FROM history WHERE memory_id = ?",
+                    [(ident,) for ident in idents],
+                )
+            scrub_file(history)
+        except (MemoryStoreError, sqlite3.Error) as exc:
+            raise MemoryStoreError(
+                f"the history of deleted memories stays ({exc})"
+            ) from exc
+
+    def _history(self) -> sqlite3.Connection:
+        """The history of Mem0: a SQLite file without user names."""
+        found = getattr(
+            getattr(self._client, "db", None), "connection", None
+        )
+        if not isinstance(found, sqlite3.Connection):
+            raise MemoryStoreError("the history cannot be reached")
+        return found
+
+    def count_gone(self) -> int:
+        """Count the deleted memories that the history still quotes.
+
+        It does not say whose they were.
+        """
+        if not self._enabled:
+            return 0
+        try:
+            row = self._history().execute(_COUNT_GONE).fetchone()
+        except sqlite3.Error as exc:
+            raise MemoryStoreError(
+                f"the history cannot be read ({exc})"
+            ) from exc
+        return int(row[0])
+
+    def forget_gone(self) -> None:
+        """Delete the history of all memories that are gone."""
+        try:
+            history = self._history()
+            with history:
+                history.execute(_DELETE_GONE)
+            scrub_file(history)
+        except sqlite3.Error as exc:
+            raise MemoryStoreError(
+                f"the history cannot be cleared ({exc})"
             ) from exc
 
 

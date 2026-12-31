@@ -47,6 +47,7 @@ from akande.config import (
     effective_model,
 )
 from akande.conversation import ConversationStore
+from akande.db import CACHE_DB_NAME
 from akande.disclosure import (
     get_disclosure_text,
     log_disclosure_emitted,
@@ -83,7 +84,6 @@ MAX_QUESTION_LENGTH = 5000
 MAX_AUDIO_SIZE = 10 * 1024 * 1024  # 10 MB
 RATE_LIMIT_WINDOW = 60  # seconds
 RATE_LIMIT_MAX_REQUESTS = 20  # per window per IP
-CACHE_DB_NAME = "akande_cache.db"
 
 # Magic bytes for audio format detection
 AUDIO_SIGNATURES = {

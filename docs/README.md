@@ -90,9 +90,23 @@ instead, and when neither is set each provider uses its own default:
   akande data delete --user alice --yes
   ```
   Both cover the conversations of every day folder (`YYYY-MM-DD/`)
-  below the current directory, so run them where akande runs. What
-  cannot be read or deleted is named, and the status is 1. Logs,
-  briefings, audio files and cached answers name no user, and stay.
+  below the current directory, so run them where akande runs, and stop
+  akande before a deletion. What cannot be read or deleted is named,
+  and the status is 1.
+
+  `data delete` also takes what lies beside the conversations and names
+  no user:
+  - The saved answers of every day always go. akande only has to ask
+    again.
+  - The briefings, audio files, CSV files and logs of a day go when
+    nobody else has a conversation on that day. Otherwise they stay and
+    are named, with status 1; `--unnamed` deletes them too, for
+    everybody.
+  - The history that Mem0 keeps loses what it says about the deleted
+    memories. Entries of memories that were deleted earlier need
+    `--unnamed` as well.
+
+  Without `--yes` it only lists what would go and what would stay.
 - **Audit Verification**:
   ```bash
   akande verify-audit path/to/briefing.audit.json

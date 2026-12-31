@@ -74,7 +74,8 @@ def _add_data(sub: _Commands) -> None:
     delete = data_sub.add_parser(
         "delete",
         help=(
-            "Delete the conversations + turns of every day for a user"
+            "Delete the conversations, files, saved answers and "
+            "memories of every day for a user"
         ),
     )
     delete.add_argument(
@@ -85,7 +86,16 @@ def _add_data(sub: _Commands) -> None:
     delete.add_argument(
         "--yes",
         action="store_true",
-        help="Skip confirmation prompt",
+        help="Delete; without it, only say what would go",
+    )
+    delete.add_argument(
+        "--unnamed",
+        action="store_true",
+        help=(
+            "Also delete the briefings, audio files and logs of days "
+            "that other people used too, and the history of memories "
+            "deleted earlier: they do not say whose they are"
+        ),
     )
 
 

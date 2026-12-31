@@ -3,6 +3,8 @@
 # Licensed under the Apache License, Version 2.0 (the "License").
 """Tests for the Mem0-backed memory façade (v0.0.6 Track B)."""
 
+import sqlite3
+from contextlib import closing
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -72,8 +74,11 @@ class TestExplicitClient:
             [{"id": "a"}, {"id": "b"}, {"memory_id": "c"}],
             [],
         ]
-        store = MemoryStore(client=client)
-        assert store.forget_all() == 3
+        with closing(sqlite3.connect(":memory:")) as history:
+            history.execute("CREATE TABLE history (memory_id TEXT)")
+            client.db.connection = history
+            store = MemoryStore(client=client)
+            assert store.forget_all() == 3
         assert client.delete.call_count == 3
 
 
