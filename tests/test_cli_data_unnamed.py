@@ -376,6 +376,8 @@ class TestOpeningMem0:
         vectors = folder / "collection" / "mem0" / "storage.sqlite"
         vectors.parent.mkdir(parents=True)
         with closing(sqlite3.connect(vectors)) as conn, conn:
+            # Debian's SQLite wipes deleted rows by itself; others do not.
+            conn.execute("PRAGMA secure_delete = OFF")
             conn.execute("CREATE TABLE points (words TEXT)")
             conn.execute(
                 "INSERT INTO points VALUES ('alice likes green tea')"
