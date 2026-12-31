@@ -80,6 +80,9 @@ pip install akande
 pip install "akande[all,mic,mcp]"
 ```
 
+The package installs a manual page: `man akande` lists every command,
+option and exit status.
+
 ### From source
 
 ```bash

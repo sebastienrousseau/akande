@@ -106,6 +106,8 @@ dev = [
     "types-requests",
     "hypothesis>=6.100,<7",
     "setuptools>=84.1.0",
+    # Builds man/akande.1 from the argument parser (`make man`).
+    "argparse-manpage>=4.8,<5",
     # Bundled into [dev] so the reusable CI workflow (which runs
     # `pip install -e ".[dev]"`) has every optional surface
     # exercised by the test suite: provider SDKs, MCP, mem0.
@@ -137,6 +139,10 @@ Repository = "https://github.com/sebastienrousseau/akande"
 
 [tool.setuptools.packages.find]
 include = ["akande*"]
+
+# `make man` builds the page; installing the wheel installs it.
+[tool.setuptools.data-files]
+"share/man/man1" = ["man/akande.1"]
 
 [tool.black]
 line-length = 72

@@ -12,6 +12,8 @@
 #   make typecheck       run mypy
 #   make audit           run bandit + pip-audit
 #   make regression      tear down everything + fresh install + full test sweep
+#   make man             build the manual page man/akande.1
+#   make man-check       fail when that page is out of date or has a fault
 #   make smoke           fast smoke pass (imports + CLI --help)
 #   make run             launch the TUI / classic CLI
 #   make clean           remove build artefacts
@@ -19,7 +21,7 @@
 # Copyright (C) 2023-2026 Sebastien Rousseau.
 # Apache-2.0 / MIT — see LICENSE-*.
 
-.PHONY: help install dev check test lint format typecheck audit smoke regression run clean
+.PHONY: help install dev check test lint format typecheck audit man man-check smoke regression run clean
 
 help:
 	@echo "Common targets:"
@@ -30,6 +32,8 @@ help:
 	@echo "  format       ruff format"
 	@echo "  typecheck    mypy"
 	@echo "  audit        bandit + pip-audit"
+	@echo "  man          build the manual page man/akande.1"
+	@echo "  man-check    fail when that page is out of date"
 	@echo "  smoke        fast smoke: imports + CLI --help"
 	@echo "  regression   fresh-install + full gates (./scripts/regression.sh)"
 	@echo "  run          launch the assistant"
@@ -60,6 +64,34 @@ audit:
 	uv run --extra dev bandit -r akande -ll -q
 	uv run --extra dev pip-audit --skip-editable --ignore-vuln PYSEC-2026-2132
 
+
+# The manual page is built from the argument parser and man/akande.include.
+# It is committed, because the wheel installs it (share/man/man1) and a
+# wheel is built without akande's dependencies. MAN_DATE is the day its
+# text last changed. release-please keeps the version in the first line.
+MAN_DATE := 2026-12-31
+MAN_PAGE := man/akande.1
+MAN_PYTHON ?= uv run --extra dev python
+
+man:
+	SOURCE_DATE_EPOCH=$$(date -u -d '$(MAN_DATE)' +%s) COLUMNS=80 \
+	$(MAN_PYTHON) -W ignore -c 'from argparse_manpage.cli import main; main()' \
+	  --module akande.cli --function _build_parser --prog akande \
+	  --project-name akande \
+	  --version "$$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)" \
+	  --description "voice assistant that writes structured briefings" \
+	  --manual-title "akande manual" --author "Sebastien Rousseau" \
+	  --url https://github.com/sebastienrousseau/akande \
+	  --format single-commands-section \
+	  --include man/akande.include --output $(MAN_PAGE)
+	sed -i '1s/$$/ \\" x-release-please-version/' $(MAN_PAGE)
+
+man-check:
+	mkdir -p build
+	$(MAKE) --no-print-directory man MAN_PAGE=build/akande.1
+	diff -u man/akande.1 build/akande.1
+	said=$$(man --warnings -E UTF-8 -l -Tutf8 -Z man/akande.1 2>&1 >/dev/null); \
+	test -z "$$said" || { echo "$$said"; exit 1; }
 
 smoke:
 	python -m tests.smoke_imports

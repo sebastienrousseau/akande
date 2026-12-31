@@ -30,6 +30,34 @@ jobs:
       package-manager: 'pip'
     secrets: inherit
 
+  manpage:
+    # The page is committed: this job fails when it no longer matches the
+    # argument parser, when `man` finds a fault, or when the wheel does
+    # not install it.
+    name: Manual page
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install akande and the tools (hash-pinned)
+        run: |
+          pip install --require-hashes -r requirements-dev.txt
+          pip install --no-deps -e .
+      - name: Compare the page with the parser, and check it with man
+        run: make man-check MAN_PYTHON=python
+      - name: Install the wheel into an empty folder
+        run: |
+          pip wheel --no-deps -w wheel .
+          pip install --no-deps --ignore-installed --prefix "$PWD/stage" wheel/*.whl
+          test -s stage/share/man/man1/akande.1
+
   ci-all:
     # Branch protection requires this check by name. It stands for every
     # leg of the ci matrix, so adding or dropping a version never

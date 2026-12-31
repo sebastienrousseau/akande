@@ -6,7 +6,8 @@
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         "akande/__init__.py",
-        "pyproject.toml"
+        "pyproject.toml",
+        "man/akande.1"
       ],
       "prerelease": false,
       "draft": false,
