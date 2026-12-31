@@ -67,14 +67,14 @@ audit:
 
 # The manual page is built from the argument parser and man/akande.include.
 # It is committed, because the wheel installs it (share/man/man1) and a
-# wheel is built without akande's dependencies. MAN_DATE is the day its
-# text last changed. release-please keeps the version in the first line.
-MAN_DATE := 2026-12-31
+# wheel is built without akande's dependencies. MAN_EPOCH is the day its
+# text last changed, 2026-12-31, in seconds. release-please keeps the version in the first line.
+MAN_EPOCH := 1798675200
 MAN_PAGE := man/akande.1
 MAN_PYTHON ?= uv run --extra dev python
 
 man:
-	SOURCE_DATE_EPOCH=$$(date -u -d '$(MAN_DATE)' +%s) COLUMNS=80 \
+	SOURCE_DATE_EPOCH=$(MAN_EPOCH) COLUMNS=80 \
 	$(MAN_PYTHON) -W ignore -c 'from argparse_manpage.cli import main; main()' \
 	  --module akande.cli --function _build_parser --prog akande \
 	  --project-name akande \
@@ -84,7 +84,8 @@ man:
 	  --url https://github.com/sebastienrousseau/akande \
 	  --format single-commands-section \
 	  --include man/akande.include --output $(MAN_PAGE)
-	sed -i '1s/$$/ \\" x-release-please-version/' $(MAN_PAGE)
+	sed '1s/$$/ \\" x-release-please-version/' $(MAN_PAGE) > $(MAN_PAGE).new
+	mv $(MAN_PAGE).new $(MAN_PAGE)
 
 man-check:
 	mkdir -p build
