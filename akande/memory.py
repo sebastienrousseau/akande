@@ -26,6 +26,9 @@ Memory is **off by default**.  Operators turn it on with::
     export AKANDE_MEMORY=1
     export OPENAI_API_KEY=...      # or other Mem0-supported backend
 
+Mem0 sends no data about its use to its makers, unless
+``MEM0_TELEMETRY=True`` is set.
+
 When ``AKANDE_PROFILE=eu`` or ``strict``, memory is permitted but
 the operator is responsible for ensuring the chosen Mem0 backend
 honours GDPR (right of access / right to erasure).  The
@@ -75,6 +78,9 @@ class MemoryHit:
 
 
 def _mem0_available() -> bool:
+    # Mem0 reads this switch while it is imported, and sends data about
+    # its use to its makers unless told otherwise.
+    os.environ.setdefault("MEM0_TELEMETRY", "False")
     try:
         import mem0  # noqa: F401
     except ImportError:  # pragma: no cover - dep-presence check

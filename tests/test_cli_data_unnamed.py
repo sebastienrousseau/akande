@@ -422,3 +422,27 @@ class TestOpeningMem0:
         assert config["vector_store"]["config"]["path"] == str(
             tmp_path / "home" / ".mem0" / "qdrant"
         )
+
+    @pytest.mark.parametrize(
+        ("chosen", "seen"), [(None, "False"), ("True", "True")]
+    )
+    def test_mem0_sends_no_usage_data_unless_asked(
+        self, opened, tmp_path, monkeypatch, chosen, seen
+    ):
+        # Mem0 reads the switch once, while it is imported.
+        folder = tmp_path / "package"
+        folder.mkdir()
+        (folder / "mem0.py").write_text(
+            "import os\n"
+            "SEEN = os.environ.get('MEM0_TELEMETRY', 'True')\n"
+            "class Memory:\n"
+            "    from_config = staticmethod(lambda config: object())\n"
+        )
+        monkeypatch.delitem(sys.modules, "mem0")
+        monkeypatch.syspath_prepend(folder)
+        # Set first, so that the end of the test takes it back.
+        monkeypatch.setenv("MEM0_TELEMETRY", chosen or "")
+        if chosen is None:
+            monkeypatch.delenv("MEM0_TELEMETRY")
+        assert MemoryStore(user_id="alice").enabled
+        assert sys.modules["mem0"].SEEN == seen

@@ -90,6 +90,7 @@ day; otherwise they stay, and are named, unless \fB\-\-unnamed\fR is given.
 .IR ~/.mem0/history.db ", " ~/.mem0/qdrant
 The history and the memories of Mem0, when AKANDE_MEMORY is switched on.
 \fBdata delete\fR takes the memories that it deletes out of both.
+Mem0 sends no data about its use, unless MEM0_TELEMETRY=True is set.
 .TP
 .I ~/.akande/mcp.json
 The MCP servers that akande may use.
