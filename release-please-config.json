@@ -7,7 +7,8 @@
       "extra-files": [
         "akande/__init__.py",
         "pyproject.toml",
-        "man/akande.1"
+        "man/akande.1",
+        "CITATION.cff"
       ],
       "prerelease": false,
       "draft": false,
